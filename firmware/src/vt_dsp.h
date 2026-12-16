@@ -88,6 +88,7 @@ typedef struct {
     uint32_t ph, ph1, ph2;                       /* the main and sub-octave phases */
     int32_t pitch, target;                       /* 1/1024 semitone (MIDI note x 1024) */
     int32_t env, press_env;                      /* Q15 */
+    int32_t press_y, press_y2;                   /* the press's low-pass */
     uint8_t stage, gated, src;                   /* src: who plays it (0 the keys, 1 the tune) */
     uint32_t age;                                /* blocks since the note began */
     int32_t round_y, bright_y, body_y;
@@ -239,7 +240,7 @@ static void vt_lead_render(void)
     uint32_t ntab = 0, i, k, inc, tabmask = vt_p.tabs;
     int32_t pitch, dt, rdt, dt1, rdt1, dt2, rdt2, duty, lvl, lvl0, dlvl, gain0, dgain;
     int32_t pre = 0, post = 0, s1 = vt_p.sub1 * 190, s2 = vt_p.sub2 * 150;
-    int32_t round_a = w->round, bright_a, body_g, air, vw_m, vw_f, drive, mk;
+    int32_t press_a, round_a = w->round, bright_a, body_g, air, vw_m, vw_f, drive, mk;
     if (v->stage == LS_OFF) {
         for (i = 0; i < VT_BLK; i++) vt_lead_l[i] = 0;
         v->wob_x = v->wob_v = 0;
@@ -277,7 +278,7 @@ static void vt_lead_render(void)
     }
     /* PRESS: the key swells (or the studio's finger, or aftertouch, holds it) */
     if (vt_p.live_press <= 127u) {
-        int32_t want = 5000 + (int32_t)vt_p.live_press * 219;
+        int32_t want = 5000 + (int32_t)vt_p.live_press * 275;   /* (past 32767: pressed past full, brighter still) */
         v->press_env += (want - v->press_env) >> 6;
     } else {
         v->press_env += ((32767 - v->press_env) * 17) >> 15;
@@ -358,6 +359,17 @@ static void vt_lead_render(void)
         lvl_prev = lvl;
     }
     bright_a = 2600 + (int32_t)vt_p.bright * 237;
+    {   /* pressed lightly, the tone closes: the wave's edge rounds off (full press: the preset as made) */
+        int32_t soft = 32767 - vt_clamp(v->press_env, 0, 32767);
+        round_a -= (int32_t)(((int64_t)soft * (round_a - (round_a >> 2))) >> 15);
+    }
+    {   /* and a soft hand closes the tone: two low-poles that open all the way at full press (~0.8 .. 3 .. 6 kHz .. open);
+         * pressed past full (the studio's key slid to the top, aftertouch all the way), the edge and BRIGHT open further */
+        int32_t pe = vt_clamp(v->press_env, 0, 32767), over = vt_clamp(v->press_env - 32767, 0, 7233);
+        press_a = 2000 + (int32_t)((((pe * pe) >> 15) * 30767) >> 15);
+        round_a += (over * (32767 - round_a)) / 7233;
+        bright_a += (over * (32767 - bright_a)) / 7233;
+    }
     body_g = (int32_t)vt_p.body * 48;
     air = (int32_t)vt_p.air * 18;
     vw_m = (int32_t)vt_p.vowel * 258;
@@ -424,6 +436,9 @@ static void vt_lead_render(void)
             b += (v->sp_pk_bp * 3) >> 3;
             y += ((b - y) * (int32_t)vt_p.speaker) >> 7;
         }
+        v->press_y += (int32_t)(((int64_t)(y - v->press_y) * press_a) >> 15);
+        v->press_y2 += (int32_t)(((int64_t)(v->press_y - v->press_y2) * press_a) >> 15);
+        y = v->press_y2;
         vt_lead_l[i] = y;
         if ((uint32_t)vt_iabs(y) > vt_peak_lead) vt_peak_lead = (uint32_t)vt_iabs(y);
     }

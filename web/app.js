@@ -250,7 +250,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     MOVES.forEach(([name, what, toggle], i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.setAttribute('aria-pressed', 'false');
-      b.innerHTML = `<b>${name}</b><small>${what}</small>`;
+      b.innerHTML = `<b>${name}</b><small><span class="vh">: </span>${what}</small>`;
       const down = () => { ensureAudio(); if (toggle) { ex.wasm_perf(i, 1); ex.wasm_perf(i, 0); return; } ex.wasm_perf(i, 1); b.setAttribute('aria-pressed', 'true'); };
       const up = () => { if (toggle) return; ex.wasm_perf(i, 0); b.setAttribute('aria-pressed', 'false'); };
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(); });
@@ -269,7 +269,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     const box = $('sets');
     for (let i = 0; i < 4; i++) {
       const d = document.createElement('div'); d.className = 'set';
-      d.innerHTML = `<b>Set ${i + 1}</b><span class="what"></span><div><button type="button" data-a="use">Use</button><button type="button" data-a="keep">Keep the tabs now</button></div>`;
+      d.innerHTML = `<b>Set ${i + 1}</b><span class="what"></span><div><button type="button" data-a="use" aria-label="Use tab set ${i + 1}">Use</button><button type="button" data-a="keep" aria-label="Keep the tabs now as set ${i + 1}">Keep the tabs now</button></div>`;
       const [use, keep] = d.querySelectorAll('button');
       use.addEventListener('click', () => { ensureAudio(); ex.wasm_tabset_use(i); syncTabs(); syncExtras(); announce(get(38 + i) ? `Tab set ${i + 1}.` : `Tab set ${i + 1} is empty: keep one first.`); });
       keep.addEventListener('click', () => { ex.wasm_tabset_keep(i); syncExtras(); storeSave(); announce(`The tabs now are kept as set ${i + 1}.`); });
@@ -365,6 +365,21 @@ registerProcessor('valvette-out', ValvetteOut);`;
   ribbon.addEventListener('pointermove', (e) => { if (e.pointerId === ribId) ex.wasm_ribbon(1, ribPitch(e.clientX)); });
   const ribUp = (e) => { if (e.pointerId !== ribId) return; ribId = null; ribbon.classList.remove('on'); ex.wasm_ribbon(0, 0); };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ribbon.addEventListener(ev, ribUp);
+  // with the keyboard: the arrows glide a semitone (Shift: an octave), Escape, Enter or leaving it lets go
+  let ribKey = null;
+  const ribKeyOff = () => { if (ribKey === null) return; ribKey = null; ribbon.classList.remove('on'); ex.wasm_ribbon(0, 0); };
+  ribbon.addEventListener('keydown', (e) => {
+    const d = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key];
+    if (d) {
+      e.preventDefault(); ensureAudio();
+      const first = ribKey === null;
+      ribKey = first ? (ribLo + oct * 12 + Math.floor(ribN / 2)) * 1024 : ribKey + d * (e.shiftKey ? 12 : 1) * 1024;
+      ribKey = Math.max((ribLo + oct * 12) * 1024, Math.min((ribLo + oct * 12 + ribN - 1) * 1024, ribKey));
+      ribF.style.left = `${((ribKey / 1024 - ribLo - oct * 12 + 0.5) / ribN) * 100}%`;
+      ribbon.classList.add('on'); ex.wasm_ribbon(1, ribKey);
+    } else if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ribKeyOff(); }
+  });
+  ribbon.addEventListener('blur', ribKeyOff);
 
   // the lead is one voice (as the Ondioline's): the newest finger plays, and only its hand shapes the tone
   const fingers = new Map();                       // pointerId -> { k, q, x0, y0, h, pressed }
@@ -375,7 +390,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
   function handFrom(f, x, y) {
     const dy = f.y0 - y, dx = x - f.x0;
     if (!f.pressed && Math.abs(dy) > 6) f.pressed = true;
-    if (f.pressed) ex.wasm_press(Math.max(0, Math.min(127, Math.round(70 + dy * 127 / Math.max(60, f.h * 0.8)))));
+    if (f.pressed) ex.wasm_press(Math.max(0, Math.min(127, Math.round(80 + dy * 127 / Math.max(50, f.h * 0.6)))));
     ex.wasm_wobble_hold(Math.max(-100, Math.min(100, Math.round(dx * 1.6))));
   }
   function letGo() { ex.wasm_press(255); ex.wasm_wobble_hold(0); }   // (the spring takes it home)
@@ -398,7 +413,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
   document.addEventListener('contextmenu', (e) => { if (e.target.closest('button, .kbd, .ribbon, .knob, #screen')) e.preventDefault(); });
   // the computer keys: A..K play, the arrows press and bend while a key is down
   const KEYMAP = { a: 7, w: 8, s: 9, e: 10, d: 11, f: 12, t: 13, g: 14, y: 15, h: 16, u: 17, j: 18, k: 19, o: 20, l: 21, p: 22, ';': 23 };
-  const kbdKeys = new Map(); let kPress = 70, kBend = 0;
+  const kbdKeys = new Map(); let kPress = 80, kBend = 0;
   kbd.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const key = e.key.toLowerCase();
@@ -415,7 +430,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     if (k === undefined) return;
     e.preventDefault();
     if (e.repeat || kbdKeys.has(k)) return;
-    const q = keyQ(k); kbdKeys.set(k, q); kPress = 70; kBend = 0; letGo(); noteOn(q); keyLit();
+    const q = keyQ(k); kbdKeys.set(k, q); kPress = 80; kBend = 0; letGo(); noteOn(q); keyLit();
   });
   kbd.addEventListener('keyup', (e) => {
     const k = KEYMAP[e.key.toLowerCase()]; if (k === undefined || !kbdKeys.has(k)) return;
@@ -482,7 +497,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
       else if (k.enc === ENC.ALGORITHM && pg === PG.CODE) { name = 'CHARACTER'; val = ''; }
       else if (k.enc === ENC.SELECT && pg === PG.BOOK) { name = 'SLOT'; val = knobText(pg, 0); ang = -135 + 270 * knob(pg, 0) / 7; }
       else if (k.enc === ENC.SELECT) { val = text(4, get(10)); ang = -135 + 54 * get(10); }
-      else if (k.enc === ENC.ALGORITHM) { const w = get(43) - 128; val = Math.abs(w) > 3 ? 'wobbling' : 'flick it'; ang = w * 1.2; }
+      else if (k.enc === ENC.ALGORITHM) { const w = get(43) - 128; val = Math.abs(w) > 3 ? 'wobbling' : 'flick the key'; ang = w * 1.2; }
       else { val = text(8, get(11)); ang = -135 + 270 * get(11) / 23; }
       if (k.d.dataset.v !== name + val) {
         k.d.dataset.v = name + val;
@@ -493,6 +508,12 @@ registerProcessor('valvette-out', ValvetteOut);`;
         k.d.querySelectorAll('.pm button').forEach((b, j) => b.setAttribute('aria-label', `${name}: turn ${j ? 'right' : 'left'}`));
       }
       k.dial.style.setProperty('--a', `${ang}deg`);
+      const range = !k.isEnc ? [0, ex.wasm_knob_max(pg, k.enc - ENC.KNOB1), knob(pg, k.enc - ENC.KNOB1)]
+        : k.enc === ENC.SELECT ? (pg === PG.BOOK ? [0, 7, knob(pg, 0)] : [0, 5, get(10)])
+        : k.enc === ENC.PRESETS ? [0, 23, get(11)] : [-128, 128, get(43) - 128];
+      if (k.dial.getAttribute('aria-valuenow') !== String(range[2])) {
+        k.dial.setAttribute('aria-valuemin', range[0]); k.dial.setAttribute('aria-valuemax', range[1]); k.dial.setAttribute('aria-valuenow', range[2]);
+      }
     }
   }
 

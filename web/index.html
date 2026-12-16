@@ -37,9 +37,9 @@
   </nav>
 </header>
 
-<p class="beta" role="note"><strong>Beta 0.1.</strong> The studio runs the same code as the firmware. The firmware has <strong>not yet been tested on an FM-1</strong>; it is designed for both the original and the newer flash chip. If you flash it, back up your FM-1 first.</p>
+<aside class="beta" aria-label="Beta notice"><p><strong>Beta 0.1.</strong> The studio runs the same code as the firmware. The firmware has <strong>not yet been tested on an FM-1</strong>; it is designed for both the original and the newer flash chip. If you flash it, back up your FM-1 first.</p></aside>
 
-<p class="doclinks"><a href="manual.html">Read the manual</a> <a href="cheatsheet.html">Cheat sheet</a> <a href="download.html">Download the firmware</a></p>
+<nav class="doclinks" aria-label="The manual, the cheat sheet and the firmware"><a href="manual.html">Read the manual</a> <a href="cheatsheet.html">Cheat sheet</a> <a href="download.html">Download the firmware</a></nav>
 
 <main id="studio">
   <section class="inst" aria-labelledby="t-unit">
@@ -61,7 +61,7 @@
         <button type="button" id="btn-hold" aria-pressed="false" aria-describedby="hold-help">Hold</button>
         <button type="button" id="btn-wobble" aria-describedby="wob-help">Wobble</button>
       </div>
-      <div id="ribbon" class="ribbon" role="application" aria-roledescription="ribbon" aria-label="Ribbon: slide a finger along it for a continuous glide" aria-describedby="ribbon-help"></div>
+      <div id="ribbon" class="ribbon" tabindex="0" role="application" aria-roledescription="ribbon" aria-label="Ribbon: slide a finger along it for a continuous glide. With the keyboard: the left and right arrows glide, Escape lets go" aria-describedby="ribbon-help"></div>
       <div id="kbd" class="kbd" tabindex="0" role="application" aria-roledescription="keyboard" aria-describedby="kbd-help"></div>
     </div>
     <div class="start" id="start-card">

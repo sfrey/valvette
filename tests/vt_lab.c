@@ -84,7 +84,7 @@ static void lab_overrides(void)
         {"room", offsetof(vt_params_t, room)}, {"echo", offsetof(vt_params_t, echo)}, {"tube", offsetof(vt_params_t, tube)},
         {"speaker", offsetof(vt_params_t, speaker)}, {"bright", offsetof(vt_params_t, bright)}, {"vowel", offsetof(vt_params_t, vowel)},
         {"press", offsetof(vt_params_t, press)}, {"knee", offsetof(vt_params_t, knee)}, {"lead", offsetof(vt_params_t, lvl_lead)},
-        {"bass", offsetof(vt_params_t, lvl_bass)}, {"chords", offsetof(vt_params_t, lvl_chords)}, {"drums", offsetof(vt_params_t, lvl_drums)}};
+        {"bass", offsetof(vt_params_t, lvl_bass)}, {"chords", offsetof(vt_params_t, lvl_chords)}, {"drums", offsetof(vt_params_t, lvl_drums)}, {"livepress", offsetof(vt_params_t, live_press)}};
     int i;
     uint32_t k;
     for (i = 2; i < lab_argc; i++) {

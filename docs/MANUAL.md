@@ -43,7 +43,7 @@ them sideways for a vibrato. Valvette does the same in several ways:
 
 | What | On the FM-1 | In the studio | With MIDI |
 | --- | --- | --- | --- |
-| **Press** (swell and brighten) | a fresh note swells in by itself (PLAY → PRESS) | slide your finger up the key | aftertouch |
+| **Press** (swell and brighten) | a fresh note swells in by itself (PLAY → PRESS) | slide your finger up the key: a light touch is soft and closed, the top of the key is louder and brighter than the FM-1's own keys | aftertouch (all the way: the brightest) |
 | **Wobble** (the sprung key) | turn **ALGORITHM** while a note sounds: each click flicks the key, and it rings and settles (the WOBBLE knob in the studio swings with it) | push sideways on the key; Wobble button | pitch bend holds it |
 | **Knee** (the volume lever) | **SEL + PRESETS**, or PLAY → KNEE | the Knee slider | mod wheel or CC 11 |
 | **Hand vibrato** | PLAY → HAND | the same | CC 76 |
@@ -236,7 +236,8 @@ the studio with the Record button.
 ## Accessibility
 
 - The studio works with a keyboard alone and with a screen reader: every control is labelled, sliders say their
-  values, and changes are announced.
+  values, and changes are announced. The ribbon works from the keyboard too (focus it, then the arrows glide and
+  Escape lets go), and on the FM-1's knobs in the studio the arrow keys turn them.
 - On the FM-1, FM-1 Live (a screen reader and a big screen in the browser) reads the pages and values aloud.
 - The studio follows your system's reduced motion and high contrast settings.
 
