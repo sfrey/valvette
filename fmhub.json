@@ -1,13 +1,12 @@
 {
-  "what": "Every song is a snow crystal. Set the weather, watch a six-armed flake grow on screen, then hear it, one section per arm. Six forms in four scales, weather effects, moves to play over it, and seven-character flake codes to share. A browser studio runs the same code.",
-  "displayname": "6❄7 (6 Snowflake 7)",
+  "what": "A singing tube keyboard, inspired by the Ondioline: press into a note to swell it, flick the encoder to wobble the sprung key, and stack up to six tone tabs (flute, oboe, voices, trumpet...). Six models, 24 presets, quarter tones, and a little band in six styles that plays a tune for every seven-character code. A browser studio runs the same code.",
+  "displayname": "Valvette",
   "author": "sfrey",
   "kinds": [
     "synth"
   ],
-  "play": "https://sfrey.github.io/6snowflake7/",
-  "cheat": "https://sfrey.github.io/6snowflake7/cheatsheet.html",
+  "play": "https://sfrey.github.io/valvette/",
+  "cheat": "https://sfrey.github.io/valvette/cheatsheet.html",
   "image": "assets/hub-card.png",
-  "color": "#96D6FF",
-  "verify": "hub-e7456d19"
+  "color": "#F0B040"
 }

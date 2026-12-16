@@ -1,9 +1,7 @@
-name: Deploy the 6 Snowflake 7 studio to GitHub Pages
+name: Deploy the Valvette studio to GitHub Pages
 
-# Public since 2026-12-13: every push to the default branch rebuilds the site.
+# Manual for now: the repository is private. Once it is public, add a push trigger for the default branch.
 on:
-  push:
-    branches: ["claude/project-thread-nm00c0"]
   workflow_dispatch:
 
 permissions:

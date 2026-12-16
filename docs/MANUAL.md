@@ -1,251 +1,216 @@
-# 6❄7 v0.2 beta manual
+# Valvette v0.1 beta manual
 
-6❄7 ("6 Snowflake 7") turns the M-VAVE FM-1 into a snow-crystal music box. You choose the weather, a flake grows,
-and the flake plays as a song. Everything below also works in the browser studio, which runs the same code.
+Valvette turns the M-VAVE FM-1 into a singing tube keyboard with a little dance band. It is inspired by the
+Ondioline, the electronic keyboard Georges Jenny built in France from the 1940s: one voice, played with the whole
+hand, that can sound like a flute, an oboe, a voice or a banjo. Everything below also works in the browser studio,
+which runs the same code.
 
-> **Beta 0.2.** 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
-> though it is designed to work with both. Flashing custom firmware is at your own risk. Back up first, and please report what happens.
+> **Beta 0.1.** Valvette has not yet been tested on an FM-1. It runs on the same platform as other FM-1 firmware and
+> is designed to work with both the original and the newer flash chip. Flashing custom firmware is at your own risk.
+> Back up first, and please report what happens.
 
 ## Before you flash
 
 1. **Back up your FM-1's factory flash** (for example with MvaveFM1Unbricker). The FM-1 has one flash bank and no
    recovery button.
-2. **Download** `6snowflake7.fwsc` from the [latest release](https://github.com/sfrey/6snowflake7/releases/latest).
+2. **Download** `valvette.fwsc` from the [latest release](https://github.com/sfrey/valvette/releases/latest).
    The release page also lists its SHA-256 sum.
-3. **Install:** connect the FM-1 with a USB data cable and run `python3 tools/fm1_install.py 6snowflake7.fwsc`
+3. **Install:** connect the FM-1 with a USB data cable and run `python3 tools/fm1_install.py valvette.fwsc`
    (or use the FM-1 Firmware Hub in Chrome or Edge). Don't unplug while it writes.
-4. **If an install is interrupted,** hold **OCT−** while powering on for the USB rescue mode, and install again.
-   Known issue in this beta: on at least one FM-1 the rescue screen does not appear. If so, install from a
-   computer (the Firmware Hub, M-UPGRADE or `tools/fm1_install.py`), which works from the normal update mode.
-5. Its identity is `FM-1_867`, so it keeps its own settings and does not overwrite another firmware's.
-6. **Both FM-1 flash chips** (the original and the newer one) are supported. Only the original has been tried so
-   far; if your FM-1 has the newer chip, please report how it goes. If the rescue screen ever says UNKNOWN FLASH,
-   settings are kept only until power-off and updates are refused: please report that too.
+4. **If an install is interrupted,** start it again from the computer: the update loader stays on the FM-1 and
+   finishes it. (Holding **OCT−** at power-on is meant to open a USB rescue mode, but on at least one FM-1 it does
+   not appear, so the computer is the reliable way.)
+5. Its identity is `FM-1_853`, so it keeps its own settings and does not overwrite another firmware's.
+6. **Both FM-1 flash chips** (the original and the newer one) are meant to work. If the rescue screen ever says
+   UNKNOWN FLASH, settings are kept only until power-off and updates are refused: please report that.
 
 To go back, install your previous firmware's `.fwsc` the same way.
 
 ## The first minute
 
-1. Switch on. A crystal nucleates on the splash screen and rests a moment, with the version under the name (any key
-   skips it). Then a surprise flake grows and starts to play. (To start quietly instead, set GLOBAL → START to QUIET
-   and press SAVE.)
-2. **PLAY** stops and starts the song. It starts at the centre of the flake. The arm that is playing glows amber, out to the tip.
-3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, scale, key, weather and seed are all random, and so are the preset and the lead voice, even if you dialled them yourself. The form and Habit Pad move to match it. (A key set with SEL + C4..B4 is kept.)
-4. Press **HOME** twice to see the **Habit Pad**, and turn knobs 1 and 2 to change the weather.
+1. Switch on. The valve warms up on the splash screen, with the version under the name (any key skips it). Then
+   Valvette picks a new tune and a sound, and the band starts to play. (To start quietly instead, set
+   GLOBAL → START to QUIET and press SAVE.)
+2. **PLAY** stops and starts the band.
+3. Play along on the keys. The lead is one voice, as on the Ondioline: the last key you press is the one you hear.
+4. Turn **PRESETS** for another sound, and **SELECT** for another model.
+5. Hold **OCT+** for half a second: a new tune, in a new style, with a new sound.
 
-## How a flake becomes a song
+## Playing with your hand
 
-| Arm | Section | What happens |
+The Ondioline's keyboard is hung on springs. Players press into the keys to swell and brighten a note, and rock
+them sideways for a vibrato. Valvette does the same in several ways:
+
+| What | On the FM-1 | In the studio | With MIDI |
+| --- | --- | --- | --- |
+| **Press** (swell and brighten) | a fresh note swells in by itself (PLAY → PRESS) | slide your finger up the key | aftertouch |
+| **Wobble** (the sprung key) | turn **ALGORITHM**: each click flicks the key, and it rings and settles | push sideways on the key; Wobble button | pitch bend holds it |
+| **Knee** (the volume lever) | **SEL + PRESETS**, or PLAY → KNEE | the Knee slider | mod wheel or CC 11 |
+| **Hand vibrato** | PLAY → HAND | the same | CC 76 |
+
+The hand vibrato starts a moment after the note, as a player's hand does. How loosely the key wobbles is GLOBAL → FEEL.
+
+## Tabs
+
+Twelve tone tabs, like the stops on an organ. Up to six can be down at once. Each shapes the tone, and Valvette keeps
+the level even, so a tab changes the colour, not the loudness.
+
+| Tab | Sound | Tab | Sound |
+| --- | --- | --- | --- |
+| MUTE | soft, covered | STRINGS (STRG) | a bowed string's bite |
+| FLUTE (FLUT) | round and breathy | VOICE AH | an open vowel |
+| CLARINET (CLAR) | hollow, square | VOICE OO | a round vowel |
+| OBOE | nasal, reedy | VOICE EE | a bright vowel |
+| BASSOON (BSSN) | dark, woody | BRIGHT (BRIT) | thin and cutting |
+| HORN | warm brass | TRUMPET (TRMP) | brassy edge |
+
+Toggle a tab with **SEL + C4 … B4** (C4 is MUTE, C#4 FLUTE, and so on up to B4 BRIGHT). On the TABS page (press HOME
+twice) the keys C4 … B4 toggle tabs without SEL, and the screen shows all twelve with the key for each.
+
+## Models and presets
+
+Six models, four presets each. **SELECT** steps through the models, **PRESETS** through all 24, and
+**SEL + C5 … F5** jumps straight to a model.
+
+| Model | Presets | The idea |
 | --- | --- | --- |
-| 1 | SEED | pads and a hint of the tune |
-| 2 | PLATE | the melody arrives, drawn from the arm's shape |
-| 3 | ARM | the melody and its answer (the arm read back from its tip) |
-| 4 | BRANCH | the melody upside down, the harmony mirrored |
-| 5 | FACET | an octave higher, the fullest part |
-| 6 | SUBLIME | it thins to fragments and comes home |
+| SALON | Flute, Clarinet, Soft Horn, Hum | the parlour Ondioline: soft and sweet |
+| CABARET | Oboe, Musette, Torch Voice, Sax | the nasal, singing cabaret tone |
+| ORCHESTRA | Strings, French Horn, Bassoon, Trumpet | the orchestra's colours, one at a time |
+| PIANO TOP | Banjo, Mandolin, Harpsichord, Steel Guitar | the percussion wire: plucked notes that die away |
+| QUARTER | Bagpipe, Drone Reed, Bent Voice, Wobble Bell | the keys step by **quarter tones** (C4 stays C4) |
+| SPACE AGE | Ether, Saucer, Bubble, Moon Choir | the later, stranger sounds: glides and machine vibrato |
 
-Wide parts of an arm climb, narrow parts fall. Side branches become sparkles. A dense, solid flake plays a little
-faster; a lacy one slower. When **EVOLVE** is on, a finished song grows its sibling (the same weather, the next seed).
+## Moves (hold SEL)
 
-## The weather (Habit Pad)
+| Keys | Move |
+| --- | --- |
+| SEL + F3 | SWELL: the knee all the way down while held |
+| SEL + F#3 | SHAKE: a wide, fast vibrato while held |
+| SEL + G3 | FALL: the note falls away while held |
+| SEL + G#3 | SCOOP: every note slides up into place (on and off) |
+| SEL + A3 | ECHOES: the echo keeps going while held |
+| SEL + A#3 | HUSH: the band steps back while held |
+| SEL + B3 | REPEAT on and off (the mandolin's strum) |
+| SEL + C4 … B4 | the twelve tabs |
+| SEL + C5 … F5 | the six models |
 
-| Temperature | Drier | Wetter |
-| --- | --- | --- |
-| 0 to −4 °C | plates | plates |
-| −4 to −10 °C | columns | needles |
-| −10 to −21 °C | sectors, then stars | ferns (the wettest air) |
-| below −21 °C | columns | sectors |
+## The band
 
-TEMP also makes the voices glassier (colder stretches the overtones); HUMID brightens them.
+The band plays a tune in one of six styles. Every tune has the same shape: a four-bar intro, the tune (A A B A) twice,
+the second time a little ornamented, and a four-bar ending.
+
+| Style | Feel |
+| --- | --- |
+| MUSETTE | a waltz in 3/4 with an accordion-like reed, 150 to 190 bpm |
+| CHANSON | a slow, swung song with piano, 70 to 96 bpm |
+| CHA-CHA | piano, bongos, cowbell and guiro, 108 to 126 bpm |
+| EXOTICA | vibes, bongos and birdcalls, 78 to 100 bpm |
+| BEAT POP | organ, a backbeat and tambourine, 118 to 140 bpm |
+| SPACE AGE | slow strings and a light pulse, 60 to 88 bpm |
+
+**LEAD** (BAND page) says who plays the tune: TUNE (Valvette plays it, and your keys take over while you play),
+SOLO (the band plays and the tune is yours), or CALL (Valvette plays two bars, you answer with two).
+
+With **NEXT** on (GLOBAL), a new tune follows when one ends.
 
 ## Buttons
 
 | Button | What it does |
 | --- | --- |
-| PLAY | play / stop; on the GALLERY page, grow the selected flake |
-| OCT− / OCT+ | the keyboard's octave; **hold OCT+** for a new flake |
-| HOME | FLAKE page, press again for the HABIT PAD (both: temperature, humidity, grow, volume) |
-| FX | WEATHER I (Rime, Hexad, Koch, Lake), again for WEATHER II (Snow, Cave, Wind, Decay) |
-| EDIT | VOICE: the habit of the lead, pad, sparkle and bass |
-| ENV | ENVELOPE: attack, decay, sustain, release |
-| LFO | SHIMMER: vibrato, its rate, spin (stereo motion), twinkle |
-| SEQ | SONG (form, scale, key, tempo), MIX (lead, pad, bass, choir), DRUMS (kit, drum level), GALLERY, CODE, in turn |
-| ARP | DRIFT ARP: on/off, rate, shape (up, down, Koch), octaves |
-| GLO | GLOBAL: MIDI channel, evolve, moving pictures, START (play the flake when the FM-1 starts, or stay quiet) |
-| REC | keep the current flake in the gallery |
-| SAVE | save everything to flash (waits until the song stops) |
-| SEL (tap) | a lab note: the flake's habit, temperature and how much of it is ice; tap again for the CPU load |
-
-The three encoders: **SELECT** changes the form, **ALGORITHM** the lead habit, **PRESETS** the preset. On GALLERY,
-SELECT picks the slot (like knob 1); on CODE, SELECT moves the cursor and ALGORITHM changes the character (like knobs
-1 and 2). The studio's encoders are relabelled to match on those pages.
-
-## Moves and keys (hold SEL)
-
-| SEL + | Move |
-| --- | --- |
-| F3 | Permafrost: freeze the rooms (press again to thaw) |
-| F♯3 | Thaw: while held, everything droops and darkens |
-| G3 | Icefall: while held, icicles tumble over the chord |
-| G♯3 | Avalanche: a rush down, once |
-| A3 | Whiteout: a gust of wind while held |
-| A♯3 | Hush: the drums step out while held |
-| C4 … B4 | the song's key |
+| PLAY | the band starts or stops. On the SONGBOOK page: plays the chosen tune. On the CODE page: plays the code you typed |
+| HOME | the PLAY page; press again for the TABS page |
+| EDIT | VOICE: the wave, the sub-octaves, drift |
+| ENV | TOUCH: attack, percussion, release, glide |
+| LFO | VIBRATO: hand vibrato, rate, machine vibrato, tremolo |
+| FX | CABINET: room, echo, tube, speaker |
+| SEQ | BAND, then MIX, then SONGBOOK, then CODE |
+| ARP | REPEAT: the mandolin's strum and its rate |
+| GLO | GLOBAL: MIDI channel, FEEL, START, NEXT |
+| REC | keeps the current tune in the songbook (the first empty slot) |
+| SAVE | saves your settings and the songbook to flash (when the band is stopped) |
+| OCT− / OCT+ | the octave. Hold OCT+ for half a second: a new tune |
+| SEL (tap) | says what is playing: style, key and tempo. Tap twice: the processor load |
 
 ## Pages and knobs
 
-The four knobs under the screen change with the page. The page's name and the flake code are always in the top bar,
-and so is the battery at its right end: three bars, amber when it is nearly empty, and blue and full while a computer
-powers the FM-1 over USB.
-
-| Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
+| Page (button) | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
-| FLAKE, HABIT PAD (HOME) | TEMP | HUMID | GROW | VOLUME |
-| WEATHER I (FX) | RIME | HEXAD | KOCH | LAKE |
-| WEATHER II (FX ×2) | SNOW | CAVE | WIND | DECAY |
-| VOICE (EDIT) | LEAD | PAD | SPARK | BASS |
-| ENVELOPE (ENV) | ATK | DEC | SUS | REL |
-| SHIMMER (LFO) | VIB | RATE | SPIN | TWINKLE |
-| SONG (SEQ) | FORM | SCALE | KEY | BPM |
-| MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
-| DRUMS (SEQ ×3) | KIT | DRUMS | | |
-| GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | EMPTY |
-| CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
-| DRIFT ARP (ARP) | ARP | RATE | SHAPE | OCTS |
-| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
+| PLAY (HOME) | KNEE | PRESS | HAND | VOLUME |
+| TABS (HOME twice) | BRIGHT | BODY | AIR | VOWEL |
+| VOICE (EDIT) | WAVE | SUB 1 | SUB 2 | DRIFT |
+| TOUCH (ENV) | ATTACK | PERC | RELEASE | GLIDE |
+| VIBRATO (LFO) | HAND | RATE | AUTO | TREMOLO |
+| CABINET (FX) | ROOM | ECHO | TUBE | SPEAKER |
+| BAND (SEQ) | STYLE | KEY | BPM | LEAD |
+| MIX (SEQ twice) | LEAD | BASS | CHORDS | DRUMS |
+| SONGBOOK (SEQ ×3) | SLOT | | | EMPTY (four clicks clockwise) |
+| CODE (SEQ ×4) | PLACE | CHARACTER | | |
+| REPEAT (ARP) | REPEAT | RATE | | |
+| GLOBAL (GLO) | MIDI | FEEL | START | NEXT |
 
-FORM, SCALE and KEY regrow the song from the same seed, so you hear the same flake in another form, scale or key.
-On GALLERY, knob 1 (or SELECT) picks the slot, PLAY grows its flake and REC keeps the current flake there. To empty the slot,
-turn knob 4 (EMPTY) four clicks clockwise: the count shows under EMPTY, and the fourth click empties it. Stopping for
-two seconds or turning back cancels, so a bump does nothing. SAVE keeps the change. In the studio, each kept flake
-has an Empty button, with Undo for a few seconds after.
+The eight **waves** run from ROUND (a soft square, flute-like) through HOLLOW, REED, VOCAL and NASAL (the famous
+nasal tone) to THIN, BUZZ and SHARP. **TUBE** drives the valve harder: louder is warmer. **SPEAKER** is the small
+cabinet speaker's colour. KEY and BPM on the BAND page are AUTO by default (the tune's own); set them to play any tune
+in your key or tempo.
 
-VOLUME is the master volume (it is saved with SAVE). START on GLOBAL is PLAY (a start plays its flake) or QUIET.
+## Tune codes
 
-## Voices (habits)
+Every tune has a seven-character code, shown at the top right of the screen, like `C42-7ABQ`:
 
-Music Box, Stellar (the modes of a struck bar), Glass, Column (odd harmonics, woody), Fern Pad (slowly blooming),
-Glacier (deep and slow), Choir (a "hoo" that opens to "aah" through the song).
+| Place | Means |
+| --- | --- |
+| 1 | the key and major or minor (24 choices) |
+| 2 | the style (0 to 5) |
+| 3 | the tempo, within the style's range |
+| 4 to 7 | the tune itself |
 
-## Kits
-
-Crunch, Icicle, Lake Song, Hush, Crackle, Avalanche. Each form picks one; DRUMS → KIT overrides it.
-
-## Presets
-
-Music Box, First Frost, Ice Pop, Squall, North Light, Whiteout, Lake Song, Hoarfrost, Snow Choir, Glass Harp,
-Polar Night, Bentley.
-
-## Flake codes
-
-Each flake has a code such as `58G-3ABC`, always shown at the right of the top bar (while a song plays, the arm
-shows too, such as `3/6`). The same code always grows the same flake and the same song. Each place means one thing:
-
-| Place | Means | Characters |
-|---|---|---|
-| 1st | form and scale | four in a row for each form, in the order major, Lydian, Dorian, minor: 0–3 Lullaby, 4–7 Glacial, 8–B Crystal Pop, C–F Flurry, G H J K Aurora, M N P Q Blizzard |
-| 2nd | key | 0 C, 1 C♯, 2 D, 3 D♯, 4 E, 5 F, 6 F♯, 7 G, 8 G♯, 9 A, A A♯, B B |
-| 3rd | temperature | 0–9, A–Z (32 steps across the Habit Pad) |
-| 4th | humidity | 0–9, A–Z (32 steps) |
-| 5th to 7th | seed | 32,768 flakes for each weather |
-
-So `58G-3ABC` is Glacial in G♯ Lydian, and `68G-3ABC` is the same flake in G♯ Dorian. Codes use 0–9 and A–Z without I, L, O and U. If you type I or L it is read as 1, and
-O as 0. The preset and lead voice are not in the code, so a shared code plays with whatever sound is chosen.
+The same code plays the same tune on every Valvette and in the studio. Codes use 0–9 and A–Z without I, L, O and U.
 
 ### Typing a code on the FM-1
 
-Press **SEQ** until the **CODE** page (one past GALLERY). It starts from the flake you have, so you only change the
-places that differ. The place at the cursor is amber, and the line under the code says what it means (such as
-GLACIAL LYDIAN, KEY G#, or -14C STAR).
+Press SEQ until the CODE page. **SELECT** (or knob 1) moves between the places, **ALGORITHM** (or knob 2) changes the
+character, and a key sets the first place to that key. **PLAY** plays it.
 
-- **Knob 1** or the **SELECT** encoder moves the cursor along the seven places.
-- **Knob 2** or the **ALGORITHM** encoder steps through the characters that place allows, so every code you can
-  type is a real one.
-- A **key** (C to B) sets the key place directly.
-- **PLAY** grows the code and plays it (the screen goes to the flake). Any other page button leaves without growing.
+## Songbook
+
+Eight slots for tunes worth keeping. **REC** keeps the current tune. On the SONGBOOK page, SELECT or knob 1 chooses a
+slot, PLAY plays it, and knob 4 turned four clicks clockwise empties it (on purpose, so it can't happen by accident).
+Press SAVE to keep the songbook through power-off.
 
 ## MIDI
 
-Notes in play the lead habit. CC 74 = temperature, CC 1 = humidity, CC 71 = snow, CC 66 = Permafrost, CC 123 = all
-notes off. Your keys are sent out on the MIDI channel set on GLOBAL.
+Valvette listens on USB MIDI and the TRS MIDI input (GLOBAL → MIDI: OMNI or a channel) and sends your keys out.
+Notes play the lead. Aftertouch presses, pitch bend wobbles (±2 semitones), CC 1 and CC 11 are the knee, CC 76 the
+hand vibrato, CC 80 percussion, CC 5 glide, and CC 123 lets every note go. In the QUARTER model the in-between quarter
+tones are not sent out, because MIDI notes have none.
 
 ## The browser studio
 
-Open it at [sfrey.github.io/6snowflake7](https://sfrey.github.io/6snowflake7/). Play and Grow sit right under the screen, the
-form and scale are buttons beside the Habit Pad, and the Sound sliders are grouped and named like the FM-1's pages
-(the output volume is the FLAKE page's VOLUME). It adds a large flake view, a
-draggable Habit Pad (arrow keys move it, Shift for big steps), the moves as buttons, the gallery with pictures,
-share links (`#flake-CODE`), a recorder, and a spoken caption of what is playing. Your computer keys play while
-the on-screen keyboard has focus: A to K are the white keys, W E T Y U the black ones, Z and X change the octave.
-Settings and the gallery are kept in your browser.
-
-**Recording in the studio.** The red-dot button beside Play and Grow records everything the studio plays: the flake,
-your keys, or both (start it with the flake stopped to record only your playing). Pick **MP3** (smaller, the
-default) or **WAV** (full quality) beside it, press it to start, and press **Stop and save** to download the file,
-named with the flake code. MP3 takes a moment to make after you stop. In the Claude preview of the studio only MP3 is
-offered.
+[sfrey.github.io/valvette](https://sfrey.github.io/valvette/) runs the same code as the firmware. It adds a keyboard
+you can press into and push sideways, the knee as a slider, the tabs and moves as buttons, the band, the songbook,
+share links (`#tune-C42-7ABQ`), recording to MP3 or WAV, and Web MIDI input. It works offline once loaded, and it
+can be installed as an app.
 
 ## Recording your FM-1
 
-The FM-1 is also a USB audio input (not yet tried on an FM-1 in this beta). Connect it to a computer with a USB data
-cable and it appears as an input named **6snowflake7 FM-1** (44.1 or 48 kHz, stereo). Then record it like a
-microphone:
-
-- **Any computer:** in [Audacity](https://www.audacityteam.org/) choose 6snowflake7 FM-1 as the recording device,
-  press Record, play, then File → Export → MP3 (or WAV).
-- **Mac:** QuickTime Player → File → New Audio Recording, pick 6snowflake7 FM-1 from the menu beside the record
-  button; GarageBand works too.
-- **Windows:** the Sound Recorder app, or Audacity.
-
-The recording is the FM-1's main output after the master volume, so set VOLUME (FLAKE page) where it sounds right.
+The FM-1 is also a USB audio input on a computer, named "Valvette FM-1". Record it in any audio program, or record in
+the studio with the Record button.
 
 ## Accessibility
 
-- On the FM-1, FM-1 Live's screen reader speaks pages, knob values and toasts; tap **SEL** for a spoken lab note.
-- In the studio every control works from the keyboard and has a label, the caption is announced as the song moves
-  from arm to arm, and **Moving pictures** (or your system's reduced-motion setting) stops the animation.
+- The studio works with a keyboard alone and with a screen reader: every control is labelled, sliders say their
+  values, and changes are announced.
+- On the FM-1, FM-1 Live (a screen reader and a big screen in the browser) reads the pages and values aloud.
+- The studio follows your system's reduced motion and high contrast settings.
 
 ## Getting help
 
-Report problems and ideas on the [issues page](https://github.com/sfrey/6snowflake7/issues). Say whether it was
-the FM-1 or the browser, and include the flake code.
+Please report problems, sounds you love, and what happens on your FM-1 at
+[github.com/sfrey/valvette/issues](https://github.com/sfrey/valvette/issues).
 
-## What's new in beta 0.2
+## Credits
 
-Still a beta: tested on an FM-1 with the original flash chip, designed for both chips.
-
-- **Every start shows the form first:** when a song starts, the top bar shows its form for a few seconds, then
-  the arm it is on.
-- **One Flurry:** Flurry is now only a form. The move on G3 is **Icefall**, the arpeggiator page is **DRIFT ARP**,
-  and the preset is **Squall**.
-- **Record in the studio, as MP3 or WAV,** with the red-dot button beside Play and Grow. Recording the FM-1 itself
-  over USB is explained under [Recording your FM-1](#recording-your-fm-1).
-
-- **Every new flake is a full surprise.** Holding OCT+ (or each start of the FM-1 or the studio) rolls the form,
-  scale, key, weather and seed, and also the preset and the lead voice. A key set with SEL + C4..B4 is kept.
-- **Four scales for every form:** major, Lydian, Dorian and minor, on SONG → SCALE and in the flake code.
-- **New flake codes,** one idea per place: form and scale, key, temperature, humidity, seed. Codes from 0.1 do
-  not grow the same flakes.
-- **The flake code is always on screen,** at the right of the top bar.
-- **New page layout:** SCALE on SONG, CHOIR on MIX, a new DRUMS page (KIT, DRUMS), and master VOLUME on the FLAKE
-  page. The version is on the splash screen.
-- **Cleaner sound:** a crackle in Glacial (three separate clicks) and wobble in Aurora fixed, calmer vibrato and
-  twinkle, a louder SEED arm, a softer and rarer cave drip, and wind that stops with the song.
-- **A start plays its flake** (GLOBAL → START, or "Play the flake on start" in the studio, turns that off), and the
-  splash screen rests a moment longer so the version can be read.
-- **Type a code on the FM-1:** the CODE page (SEQ, one past GALLERY): knob 1 or SELECT moves along the code, knob 2
-  or ALGORITHM changes the character, a key sets the key, PLAY grows it.
-- **Empty a gallery slot:** on GALLERY turn knob 4 (EMPTY) four clicks clockwise; in the studio, the Empty button
-  (with Undo).
-- **A battery indicator** at the right of the top bar (three bars, as the stock firmware reads the battery).
-- **Steadier sound on the FM-1:** voices that have died away are freed sooner, and if the sound ever needs more than
-  three quarters of the FM-1's time, fewer voices play at once until it has room again (a late block is a dropout,
-  and a dropout every block is a buzz). Tap SEL twice to see the load: `CPU 48% PK 83% V14` is the load now, its
-  peak, and how many voices may play (and `X` and a number, if any block was late).
-- **Smoother bass:** a repeated note now carries on in the voice already playing it, instead of stacking copies that
-  made a rough, buzzing pulse (heard in D93-N3V2's first arm); the SEED arm's bass is softer and held.
-- **Studio:** the knobs show the same labels as the FM-1's screen on every page (SLOT, PLACE, CHAR, PLAY GROW,
-  REC KEEP, EMPTY), VOLUME sits with GROW under Flake, and the Deep controls are named like the FM-1's pages.
-- **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a gallery
-  8 or 4 across, and presses that never select text or get lost on touch screens. The Habit Pad's NEEDLE region
-  is teal, as on the FM-1, and the app icon is the splash screen's crystal.
+Valvette is inspired by the Ondioline of Georges Jenny. It is not affiliated with anyone who makes or sells an
+Ondioline. It is built on the Dinghy platform (Felucca, SLOOP, OberVave) and shares its sound rules with 6❄7 and
+GAZE-1. See [LICENSING.md](https://github.com/sfrey/valvette/blob/HEAD/LICENSING.md).

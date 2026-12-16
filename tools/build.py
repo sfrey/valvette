@@ -5,14 +5,14 @@
 
   tools/build.py [--release X.Y[-suffix]] [--board fm1|smk37] [--model pro|elite|mke]
 
-Outputs in build/: 6snowflake7.bin (app), loader/ota.bin (update loader),
-6snowflake7.fwsc (package). See README.md for the toolchain and the SDK.
+Outputs in build/: valvette.bin (app), loader/ota.bin (update loader),
+valvette.fwsc (package). See README.md for the toolchain and the SDK.
 
 --board smk37 (or BOARD=smk37) builds for the M-Vave SMK-37 (docs/SMK37.md): -DBOARD_SMK37=1 for the app and the
-loader, identity SMK-37 Pro_867, the SMK flash layout (fm1pkg_make.py, app slot
-0x97400), the package build/6snowflake7-smk37.fwsc. --model elite / mke (or MODEL=) with smk37: the same build under the
+loader, identity SMK-37 Pro_853, the SMK flash layout (fm1pkg_make.py, app slot
+0x97400), the package build/valvette-smk37.fwsc. --model elite / mke (or MODEL=) with smk37: the same build under the
 SMK-37 Elite's or the MKE-P37's model name (identity, loader and update record; -DSMK_MODEL), so M-Vave's updater
-still takes that unit's factory package: 6snowflake7-smk37-elite.fwsc, -mke.fwsc. The default stays the FM-1.
+still takes that unit's factory package: valvette-smk37-elite.fwsc, -mke.fwsc. The default stays the FM-1.
 
 The JieLi toolchain is Linux x86-64 only. JIELI_TOOLCHAIN points at it; on
 macOS (or with JIELI_DOCKER=1) each tool runs in a linux/amd64 container.
@@ -55,14 +55,14 @@ SDK_SHA256 = {
 }
 
 BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
-BOARD_PREFIX = {"fm1": "FM-1_86", "smk37": "SMK-37 Pro_86"}   # identity: prefix + "7", fixed (6❄7: 867; outside FM-1+VA's 079-799 and the 9xx families)
+BOARD_PREFIX = {"fm1": "FM-1_85", "smk37": "SMK-37 Pro_85"}   # identity: prefix + "3", fixed (Valvette: 853; outside FM-1+VA's 079-799 and the 9xx families)
 BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}
 MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # smk37: one keyboard, three names
-DATA_FAMILY = "SIXFLD"              # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9
-SCREEN_NAME = "6SNOWFLAKE7"         # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
-SCREEN_COLOUR = 0xBEBF              # frost blue, #BCD6F8
-PRODUCT = "FM-1_867"                # 6 Snowflake 7: FM-1_867 for every build (a release changes only the version text)
-VERSION = "0.2"                     # APP_VER for builds
+DATA_FAMILY = "VALVET"              # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9
+SCREEN_NAME = "VALVETTE"            # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
+SCREEN_COLOUR = 0xF588              # valve amber, #F0B040
+PRODUCT = "FM-1_853"                # Valvette: FM-1_853 for every build (a release changes only the version text)
+VERSION = "0.1"                     # APP_VER for builds
 
 
 def toolchain():
@@ -176,9 +176,9 @@ def build_app():
     cmds = [("cc", "-c", FW / "crt0.S", "-o", OUT / "crt0.o"),
             ("cc", "-c", FW / "hal" / "fm1_vec.S", "-o", OUT / "fm1_vec.o"),
             ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
-            ("cc", *flags, "-c", FW / "src" / "6snowflake7.c", "-o", OUT / "6snowflake7.o")]
+            ("cc", *flags, "-c", FW / "src" / "valvette.c", "-o", OUT / "valvette.o")]
     tc_all(*cmds)
-    elf = OUT / "6snowflake7.elf"
+    elf = OUT / "valvette.elf"
     ld = FW / "app.ld"
     if APP_SLOT != 0x8DFBC:          # another board's app slot (SMK-37): the same script, its XIP length
         txt = ld.read_text()
@@ -187,7 +187,7 @@ def build_app():
         ld = OUT / "app.ld"
         ld.write_text(txt.replace("LENGTH = 0x8DFBC", f"LENGTH = {APP_SLOT:#X}".replace("0X", "0x")))
     tc("pi32v2/bin/ld", "--gc-sections", "-e", "_start", "-T", ld, OUT / "crt0.o", OUT / "fm1_vec.o",
-       OUT / "fm1_isr.o", OUT / "6snowflake7.o", "-o", elf)
+       OUT / "fm1_isr.o", OUT / "valvette.o", "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin"):
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
@@ -196,7 +196,7 @@ def build_app():
                                ("common/bin/objdump", "-t", elf),
                                ("common/bin/objdump", "-d", elf),
                                ("common/bin/objdump", "-d", "-j", ".ram_text", elf))
-    (OUT / "6snowflake7.dis").write_text(dis)
+    (OUT / "valvette.dis").write_text(dis)
 
     def symv(name):
         return int(re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M).group(1), 16)
@@ -213,7 +213,7 @@ def build_app():
             img += b"\xff" * (load - APP_XIP - len(img))
             img += blob
     img += b"\xff" * (-len(img) % 4)
-    (OUT / "6snowflake7.bin").write_bytes(img)
+    (OUT / "valvette.bin").write_bytes(img)
     return bytes(img), syms, dis, rt
 
 
@@ -298,7 +298,7 @@ def mmio_check():
 def main():
     global PRODUCT, VERSION, BOARD, APP_SLOT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: version string X.Y (the identity stays FM-1_867)")
+    ap.add_argument("--release", metavar="X.Y", help="release build: version string X.Y (the identity stays FM-1_853)")
     ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
@@ -318,14 +318,14 @@ def main():
         BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"']
         BOARD_PREFIX[BOARD] = BOARD_PREFIX[BOARD].replace(MODELS["pro"], MODELS[model])
         suffix += "-" + model
-    PRODUCT = BOARD_PREFIX[BOARD] + "7"
-    name = f"6snowflake7{suffix}.fwsc"
+    PRODUCT = BOARD_PREFIX[BOARD] + "3"
+    name = f"valvette{suffix}.fwsc"
     if a.release:                   # one digit each: the identity has room for two (X.Y; a .Z only in the text)
         m = re.fullmatch(r"(\d)\.(\d)(\.\d)?(-[A-Za-z0-9]+)?", a.release)
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, one digit each")
         VERSION = m[1] + "." + m[2] + (m[3] or "")
-        name = f"6snowflake7-{a.release}{suffix}.fwsc"
+        name = f"valvette-{a.release}{suffix}.fwsc"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
@@ -346,7 +346,7 @@ def main():
         raise SystemExit("build: checks failed")
     pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
-    print(f"app      {OUT / '6snowflake7.bin'}  {len(img)} B")
+    print(f"app      {OUT / 'valvette.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
     print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}" + (f", board {BOARD}" if BOARD != "fm1" else ""))
     return 0

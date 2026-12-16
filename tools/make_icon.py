@@ -1,94 +1,81 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The app icon: the crystal from the FM-1's splash screen (sf_draw_splash_frame, its last frame), drawn larger.
-python3 tools/make_icon.py  ->  web/icons/icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png"""
-import math
+"""The app icon: the glowing valve from the FM-1's splash screen (vt_draw_tube, fully warm), drawn larger.
+python3 tools/make_icon.py  ->  web/icons/icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png, social-card.png"""
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
-BG, ICE, CYAN = "#0b1628", "#ecf6ff", "#96d6ff"
-LEN, STEP = 75, 14                      # the splash's last frame: arms 75 px, a side branch every 14 px
-DIRS = [(math.cos(math.radians(60 * k)), math.sin(math.radians(60 * k))) for k in range(6)]
-VIEW = 200                              # the crystal is centred in a 200 x 200 box
-
-
-def segments():
-    """(colour, x0, y0, x1, y1) around (0, 0), as the splash draws them"""
-    out = []
-    for k, (dx, dy) in enumerate(DIRS):
-        out.append((ICE, 0, 0, dx * LEN, dy * LEN))
-        b = 1
-        while b * STEP < LEN:
-            bx, by, bl = dx * b * STEP, dy * b * STEP, (LEN - b * STEP) / 3
-            for kk in ((k + 1) % 6, (k + 5) % 6):
-                ex, ey = DIRS[kk]
-                out.append((CYAN, bx, by, bx + ex * bl, by + ey * bl))
-            b += 1
-    return out
+BG, GLASS, SLATE, BRASS, AMBER, GLOW, CREAM, MUTED = (
+    "#24160d", "#b8a890", "#5f5a52", "#c99a4a", "#f0b040", "#ffcf70", "#f6ead6", "#a08a6a")
+VIEW = 200                                # the icon is drawn in a 200 x 200 box
 
 
 def svg():
-    h = VIEW / 2
-    lines = "".join(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="{c}"/>'
-                    for c, x0, y0, x1, y1 in segments())
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-h} {-h} {VIEW} {VIEW}" role="img" '
-            f'aria-label="6 Snowflake 7: a snow crystal">\n<title>6 Snowflake 7</title>\n'
-            f'<rect x="{-h}" y="{-h}" width="{VIEW}" height="{VIEW}" rx="36" fill="{BG}"/>\n'
-            f'<g stroke-width="5" stroke-linecap="round">{lines}</g>\n'
-            f'<rect x="-6" y="-6" width="12" height="12" fill="{ICE}"/>\n</svg>\n')
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEW} {VIEW}" role="img" aria-label="Valvette: a glowing valve">
+<title>Valvette</title>
+<defs><radialGradient id="g" cx="0.5" cy="0.58" r="0.5"><stop offset="0" stop-color="{GLOW}" stop-opacity="0.95"/>
+<stop offset="0.45" stop-color="{AMBER}" stop-opacity="0.45"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient></defs>
+<rect width="{VIEW}" height="{VIEW}" rx="36" fill="{BG}"/>
+<circle cx="100" cy="112" r="62" fill="url(#g)"/>
+<path d="M66 150 V62 a34 34 0 0 1 68 0 V150 Z" fill="none" stroke="{GLASS}" stroke-width="5"/>
+<rect x="78" y="70" width="10" height="70" rx="2" fill="{SLATE}"/><rect x="112" y="70" width="10" height="70" rx="2" fill="{SLATE}"/>
+<path d="M100 66 V136" stroke="{GLOW}" stroke-width="7" stroke-linecap="round"/>
+<path d="M93 66 H107" stroke="{GLOW}" stroke-width="5" stroke-linecap="round"/>
+<rect x="58" y="150" width="84" height="22" rx="4" fill="{BRASS}"/><rect x="58" y="158" width="84" height="2" fill="{SLATE}"/>
+<g fill="{MUTED}"><rect x="72" y="172" width="5" height="12"/><rect x="88" y="172" width="5" height="12"/><rect x="107" y="172" width="5" height="12"/><rect x="123" y="172" width="5" height="12"/></g>
+</svg>
+"""
 
 
 def png(size, rounded=True):
     ss = 4
     S = size * ss
+    sc = S / VIEW
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    sc = S / VIEW
     if rounded:
         d.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(36 * sc), fill=BG)
     else:
         d.rectangle([0, 0, S, S], fill=BG)
-    c = S / 2
-    for col, x0, y0, x1, y1 in segments():
-        d.line([c + x0 * sc, c + y0 * sc, c + x1 * sc, c + y1 * sc], fill=col, width=max(1, int(5 * sc)))
-        for x, y in ((x0, y0), (x1, y1)):   # round caps
-            r = 2.5 * sc
-            d.ellipse([c + x * sc - r, c + y * sc - r, c + x * sc + r, c + y * sc + r], fill=col)
-    d.rectangle([c - 6 * sc, c - 6 * sc, c + 6 * sc, c + 6 * sc], fill=ICE)
+    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))   # the warm halo inside the glass
+    gd = ImageDraw.Draw(glow)
+    for r, a in ((58, 70), (44, 110), (30, 160)):
+        gd.ellipse([(100 - r) * sc, (112 - r) * sc, (100 + r) * sc, (112 + r) * sc], fill=(240, 176, 64, a))
+    glow = glow.filter(ImageFilter.GaussianBlur(10 * sc))
+    im.alpha_composite(glow)
+    if rounded:                                # (keep the halo inside the rounded square)
+        mask = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(36 * sc), fill=255)
+        im.putalpha(mask)
+    d = ImageDraw.Draw(im)
+    w = int(5 * sc)
+    d.arc([66 * sc, 28 * sc, 134 * sc, 96 * sc], 180, 360, fill=GLASS, width=w)
+    d.line([66 * sc, 62 * sc, 66 * sc, 150 * sc], fill=GLASS, width=w)
+    d.line([134 * sc, 62 * sc, 134 * sc, 150 * sc], fill=GLASS, width=w)
+    d.rounded_rectangle([78 * sc, 70 * sc, 88 * sc, 140 * sc], radius=int(2 * sc), fill=SLATE)
+    d.rounded_rectangle([112 * sc, 70 * sc, 122 * sc, 140 * sc], radius=int(2 * sc), fill=SLATE)
+    d.line([100 * sc, 66 * sc, 100 * sc, 136 * sc], fill=GLOW, width=int(7 * sc))
+    d.line([93 * sc, 66 * sc, 107 * sc, 66 * sc], fill=GLOW, width=int(5 * sc))
+    d.rounded_rectangle([58 * sc, 150 * sc, 142 * sc, 172 * sc], radius=int(4 * sc), fill=BRASS)
+    d.rectangle([58 * sc, 158 * sc, 142 * sc, 160 * sc], fill=SLATE)
+    for x in (72, 88, 107, 123):
+        d.rectangle([x * sc, 172 * sc, (x + 5) * sc, 184 * sc], fill=MUTED)
     return im.resize((size, size), Image.LANCZOS)
 
 
 def social(fonts="/usr/share/fonts/opentype/inter"):
-    """the link preview (Open Graph / Twitter card), 1200 x 630: the crystal and the name (Inter, OFL)"""
+    """the link preview (Open Graph / Twitter card), 1200 x 630: the valve and the name (Inter, OFL)"""
     from PIL import ImageFont
     im = Image.new("RGB", (1200, 630), BG)
     im.paste(png(440, rounded=False).convert("RGB"), (50, 95))
     d = ImageDraw.Draw(im)
-    bold = ImageFont.truetype(f"{fonts}/Inter-Bold.otf", 78)
+    big = ImageFont.truetype(f"{fonts}/Inter-Bold.otf", 112)
     reg = ImageFont.truetype(f"{fonts}/Inter-Regular.otf", 36)
-    big = ImageFont.truetype(f"{fonts}/Inter-Bold.otf", 120)
-    x, y = 540, 150                        # "6❄7": the snowflake is the crystal itself (Inter has no U+2744)
-    d.text((x, y), "6", font=big, fill=ICE)
-    w6 = d.textlength("6", font=big)
-    r = 46                                 # a simple six-armed flake, glyph-sized, drawn 4x and scaled down
-    g = Image.new("RGBA", (4 * (2 * r + 20), 4 * (2 * r + 20)), (0, 0, 0, 0))
-    gd, o = ImageDraw.Draw(g), 4 * (r + 10)
-    def seg(xa, ya, xb, yb):
-        gd.line([o + 4 * xa, o + 4 * ya, o + 4 * xb, o + 4 * yb], fill=ICE, width=36)
-        for px, py in ((xa, ya), (xb, yb)):
-            gd.ellipse([o + 4 * px - 18, o + 4 * py - 18, o + 4 * px + 18, o + 4 * py + 18], fill=ICE)
-    for k, (dx, dy) in enumerate(DIRS):
-        seg(0, 0, dx * r, dy * r)
-        for kk in ((k + 1) % 6, (k + 5) % 6):
-            ex, ey = DIRS[kk]
-            seg(dx * r * 0.55, dy * r * 0.55, dx * r * 0.55 + ex * r * 0.32, dy * r * 0.55 + ey * r * 0.32)
-    g = g.resize((2 * r + 20, 2 * r + 20), Image.LANCZOS)
-    cx, cy = int(x + w6 + 22 + r), y + 86
-    im.paste(g, (cx - r - 10, cy - r - 10), g)
-    d.text((cx + r + 22, y), "7", font=big, fill=ICE)
-    d.text((544, 305), "Every song is a snow crystal.", font=reg, fill=CYAN)
-    d.text((544, 365), "Firmware for the M-VAVE FM-1", font=reg, fill=ICE)
-    d.text((544, 412), "and a studio in your browser.", font=reg, fill=ICE)
+    d.text((540, 150), "VALVETTE", font=big, fill=BRASS)
+    d.text((544, 290), "A singing tube keyboard", font=reg, fill=GLOW)
+    d.text((544, 336), "and a little dance band.", font=reg, fill=GLOW)
+    d.text((544, 410), "Firmware for the M-VAVE FM-1", font=reg, fill=CREAM)
+    d.text((544, 456), "and a studio in your browser.", font=reg, fill=CREAM)
     return im
 
 

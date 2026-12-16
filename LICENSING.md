@@ -1,6 +1,6 @@
 # Licensing
 
-6❄7, like the Dinghy platform it is built on, is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in
+Valvette, like the Dinghy platform it is built on, is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in
 `LICENSE`). You may use, study, change and share it. If you give someone a firmware built from it, give them its
 complete source under the same licence too.
 
@@ -15,7 +15,7 @@ complete source under the same licence too.
 | From OberVave: the storage (blobs, slots), `LCD_IDLE`, the SMK-37 wiring of `platform.c`, `store.h`, the pad event queue in `smk_input.h`, `tests/smk_flash_test.c`, `tests/run_tests.sh`, the CI workflow | Copyright (C) 2026 zvenson |
 | The wiring `platform.c`, the host mode `tests/host.c`, the platform docs in `docs/` (API, RULES, MAKE-IT-YOURS, SMK37) | zvenson |
 | FM-1 Live support `firmware/src/fm1_live.h`, `tests/test_fm1_live.c` | from GAZE-1 (sfrey/gaze-fm1) |
-| 6❄7: `firmware/src/6snowflake7.c`, `sf_*.h`, `firmware/words.tsv`, `web/`, `tools/gen_tables.py`, `tools/make_logo.mjs`, `tests/sf_lab.c`, `sf_analyze.py`, `wasm_smoke.mjs`, `run_app_tests.sh`, `README.md`, `docs/MANUAL.md`, `docs/CHEATSHEET.md` | Copyright (C) 2026 sfrey, written with Claude (Anthropic) |
+| Valvette: `firmware/src/valvette.c`, `vt_*.h`, `firmware/words.tsv`, `web/`, `tools/gen_tables.py`, `tools/make_icon.py`, `tests/vt_lab.c`, `vt_analyze.py`, `wasm_smoke.mjs`, `run_app_tests.sh`, `README.md`, `docs/MANUAL.md`, `docs/CHEATSHEET.md` | Copyright (C) 2026 sfrey, written with Claude (Anthropic); its master bus, the studio's audio and recording, and the analyzer come from 6❄7 (sfrey/6snowflake7) |
 
 ## Third-party material
 
@@ -27,16 +27,17 @@ complete source under the same licence too.
 
 ## The logo
 
-6❄7's logo (`web/icons/`) is a flake grown by 6❄7's own simulation (`tools/make_logo.mjs`, code `58G-3ABC`),
-under the GPL like the rest. The Dinghy logo is not part of this tree.
+Valvette's logo (`web/icons/`) is the glowing valve from its own splash screen, drawn by `tools/make_icon.py`, under
+the GPL like the rest. The Dinghy logo is not part of this tree.
 
-## The science
+## The inspiration
 
-The crystal growth follows Clifford A. Reiter, "A local cellular model for snow crystal growth", Chaos, Solitons &
-Fractals 23 (2005); the habits follow Ukichiro Nakaya's temperature and humidity diagram (1936); the gallery is
-named for Wilson A. Bentley. These are cited ideas; no text or images from them are included.
+Valvette is inspired by the Ondioline, the electronic keyboard instrument Georges Jenny developed in France from the
+1940s. Only the idea is borrowed (a single expressive voice with sprung keys, tone tabs, a knee lever, quarter-tone
+and percussion models). No recordings, samples, schematics, texts or images of the Ondioline are included, and
+Valvette is not affiliated with anyone who makes, sells or restores one.
 
 ## Trademarks
 
 "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments; "M-VAVE", "FM-1", "SMK-37" and "MKE-P37"
-belong to their owners. 6❄7 is not made or endorsed by them.
+belong to their owners. Valvette is not made or endorsed by them.

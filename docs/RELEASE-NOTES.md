@@ -1,26 +1,23 @@
-**Beta: tested on an FM-1 with the original flash chip, not yet on one with the newer chip, though it is designed to work with both**; back up your FM-1's factory flash first.
+The first beta of Valvette: a singing tube keyboard and a little dance band for the M-VAVE FM-1, inspired by Georges
+Jenny's Ondioline. A browser studio runs the same code: https://sfrey.github.io/valvette/ (once the site is live).
 
-## What's new in beta 0.2
+**Beta 0.1: not yet tested on an FM-1.** Valvette runs on the same platform as other FM-1 firmware and is designed
+to work with both the original and the newer flash chip. Back up your FM-1's factory flash first, and please report
+what happens.
 
-- **Every new flake is a full surprise:** holding OCT+, or starting the FM-1 or the studio, rolls the form, scale, key, weather, seed, preset and lead voice. A key set with SEL + C4..B4 is kept.
-- **Four scales for every form:** major, Lydian, Dorian and minor (SONG → SCALE).
-- **New flake codes,** one idea per place: form and scale, key, temperature, humidity, seed. 0.1 codes grow different flakes.
-- **The flake code is always on screen.**
-- **New page layout:** SONG = FORM, SCALE, KEY, BPM; MIX = LEAD, PAD, BASS, CHOIR; new DRUMS page (KIT, DRUMS); master VOLUME on the FLAKE page. The version is on the splash screen.
-- **Cleaner sound:** Glacial's crackle (three clicks) and Aurora's wobble fixed, calmer vibrato and twinkle, a louder SEED arm, a softer cave drip, and wind that stops with the song.
-- **A start plays its flake;** GLOBAL → START set to QUIET (or the studio's "Play the flake on start") turns that off. The splash screen rests a moment longer so the version can be read.
-- **Type a code on the FM-1:** the CODE page (SEQ, one past GALLERY) starts from the current code; knob 1 or SELECT moves the cursor, knob 2 or ALGORITHM changes the character (only real codes), a key (C to B) sets the key, PLAY grows it.
-- **Empty a gallery slot:** on GALLERY, turn knob 4 (EMPTY) four clicks clockwise (a pause or turning back cancels); in the studio, an Empty button with Undo.
-- **A battery indicator** at the right of the top bar: three bars (the stock firmware's thresholds), amber when nearly empty, blue and full on USB power.
-- **Steadier sound on the FM-1:** voices that have died away are freed sooner, and when the sound needs over three quarters of the FM-1's time, fewer voices play until there is room (a late block is a dropout; a dropout every block is a buzz). Tap SEL twice to see the load (CPU now, peak, voices allowed, X = late blocks).
-- **Smoother bass:** a repeated note carries on in the voice already playing it instead of stacking copies (a rough, buzzing pulse in D93-N3V2's first arm); the SEED arm's bass is softer and held.
-- **Every start shows the form first,** for a few seconds, then the arm.
-- **One Flurry:** Flurry is only a form now. The move on G3 is Icefall, the arpeggiator page is DRIFT ARP, and the preset is Squall.
-- **Record in the studio, as MP3 (default) or WAV,** with the red-dot button beside Play and Grow.
-- **The FM-1's USB audio input is named 6snowflake7 FM-1** (it said GAZE-1); record it in Audacity, QuickTime or GarageBand (see the manual's "Recording your FM-1").
-- **SELECT picks the slot on GALLERY,** as it picks the place on CODE. In the studio the knobs and encoders show the FM-1 screen's labels on every page, and VOLUME sits with GROW.
-- **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a wider gallery, and presses that never select text or get lost on touch screens.
+What's in it:
 
-Known issue: holding OCT− at power-on does not reach the USB rescue on at least one FM-1; install from a computer instead.
+- **One singing voice played with your hand.** Press into a note to swell and brighten it, flick the ALGORITHM
+  encoder to wobble the sprung key, and use the knee lever (SEL + PRESETS) for the volume swell.
+- **Eight waves and twelve tone tabs** (mute, flute, clarinet, oboe, bassoon, horn, trumpet, strings, three vowels,
+  bright). Up to six tabs at once, level matched.
+- **Six models, 24 presets:** Salon, Cabaret, Orchestra, Piano Top (plucked banjo, mandolin, harpsichord), Quarter
+  (the keys step by quarter tones), Space Age.
+- **A little band in six styles:** Musette, Chanson, Cha-cha, Exotica, Beat Pop, Space Age. Every tune has a
+  seven-character code; the same code plays the same tune everywhere.
+- **Moves:** swell, shake, fall, scoop, echoes, hush. Repeat for the mandolin's strum.
+- **A songbook** of eight tunes, saved to flash.
+- **The studio:** a keyboard you press into and push sideways, recording to MP3 or WAV, Web MIDI, share links.
 
-Identity `FM-1_867`. Settings saved by 0.1 are reset (new store version); settings saved by earlier 0.2 builds are kept.
+Install with the Firmware Hub, M-UPGRADE or `python3 tools/fm1_install.py valvette.fwsc`. Identity `FM-1_853`.
+Known issue: on at least one FM-1 the OCT− rescue screen does not appear; install from a computer instead.

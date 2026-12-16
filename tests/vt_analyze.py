@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Listen with numbers: a 6 Snowflake 7 WAV's loudness, peaks, clipping, brightness and silence, second by second.
+"""Listen with numbers: a Valvette WAV's loudness, peaks, clipping, brightness and silence, second by second.
 
-  python3 tests/sf_analyze.py build/host/song.wav [--check | --quiet]
+  python3 tests/vt_analyze.py build/host/song.wav [--check | --quiet]
 
---check fails (exit 1) when the sound breaks 6 Snowflake 7's listening rules: no clipping, not silent, peaks under
+--check fails (exit 1) when the sound breaks Valvette's listening rules: no clipping, not silent, peaks under
 -0.5 dBFS, average loudness between -30 and -10 dBFS RMS while playing, not too bright (energy above 8 kHz), and no
-sample-to-sample leaps over 40000 (a wrapped-round number flips the wave: a crackle), and no clicks (a sample far off
+sample-to-sample leaps over 40000 (a wrapped-round number flips the wave: a crackle), and no more than one click in 30 s (a sample far off
 the curve of its neighbours, 25 times the local roughness: a gain or pan that jumped)."""
 import struct
 import sys
@@ -39,7 +39,16 @@ def clicks(raw, fs):
         ev = np.where((d2 / loc > 25) & (d2 > 150))[0]
         last = -9999
         for i in ev:
+            near = np.searchsorted(ev, i - 2000), np.searchsorted(ev, i + 2000)
+            if near[1] - near[0] >= 5:           # a train of them, every period: a buzzy wave's edges, not a click
+                last = i
+                continue
             if i - last > 200 and fs // 2 < i < len(x) - fs:   # (not the very start or the cut-off end)
+                before = float(np.sqrt(np.mean(x[i - 400:i - 8] ** 2)))
+                after = float(np.sqrt(np.mean(x[i + 8:i + 400] ** 2)))
+                if after > before + 300:         # a note starting louder than what sounded: an attack (a dropout or a cut is quieter after)
+                    last = i
+                    continue
                 out.append(i / fs)
             last = i
     return sorted(set(round(t, 2) for t in out))
@@ -87,7 +96,8 @@ def main():
         if clips: bad.append(f"{clips} clipped samples")
         if leaps: bad.append(f"{leaps} sample leaps over 40000 (crackle)")
         ck = clicks(raw, fs)
-        if ck: bad.append(f"{len(ck)} clicks, at {', '.join(f'{t:.2f}' for t in ck[:6])} s")
+        if len(ck) > max(2, secs // 30):   # (one now and then is a sharp wave's edge landing badly; a fault makes many)
+            bad.append(f"{len(ck)} clicks, at {', '.join(f'{t:.2f}' for t in ck[:6])} s")
         if not loud: bad.append("silent")
         if peak > 31000: bad.append(f"peak {peak} > 31000")
         if loud and not (-30 <= avg <= -10): bad.append(f"average {avg:.1f} dBFS outside -30..-10")

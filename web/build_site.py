@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build the static 6 Snowflake 7 site in site/: the studio (index.html, app.js, style.css, 6snowflake7.wasm), the manual and
-cheat sheet (from docs/), and a download page for the firmware (build/6snowflake7.fwsc, when it has been built)."""
+"""Build the static Valvette site in site/: the studio (index.html, app.js, style.css, valvette.wasm), the manual and
+cheat sheet (from docs/), and a download page for the firmware (build/valvette.fwsc, when it has been built)."""
 import hashlib
 import html
 import re
@@ -11,47 +11,47 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 DOCS = ROOT / "docs"
 SITE = ROOT / "site"
-REPO_URL = "https://github.com/sfrey/6snowflake7"
+REPO_URL = "https://github.com/sfrey/valvette"
 REL_URL = REPO_URL + "/releases/latest"
-FW_URL = REL_URL + "/download/6snowflake7.fwsc"
+FW_URL = REL_URL + "/download/valvette.fwsc"
 
 DOC_CSS = """
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 body {
-  margin: 0; background: radial-gradient(circle at top, #1b3157 0%, #0b1628 65%);
-  color: #eaf4ff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  margin: 0; background: radial-gradient(circle at top, #3a2416 0%, #1a100a 65%);
+  color: #f6ead6; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   line-height: 1.6;
 }
 header {
   position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px);
-  background: rgba(11, 22, 40, 0.9); border-bottom: 1px solid rgba(188, 214, 242, 0.2);
+  background: rgba(26, 16, 10, 0.92); border-bottom: 1px solid rgba(240, 176, 64, 0.25);
 }
 .bar {
   max-width: 960px; margin: 0 auto; padding: 12px 20px;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
 }
-.brand { font-weight: 800; letter-spacing: 0.08em; color: #bcd6f2; text-decoration: none; }
-.ver { font-size: 12px; color: #9fb7d9; border: 1px solid rgba(159,183,217,0.5); border-radius: 999px; padding: 1px 8px; margin-right: auto; margin-left: 8px; }
+.brand { font-weight: 800; letter-spacing: 0.12em; color: #f0b040; text-decoration: none; }
+.ver { font-size: 12px; color: #e0c8a0; border: 1px solid rgba(224,200,160,0.5); border-radius: 999px; padding: 1px 8px; margin-right: auto; margin-left: 8px; }
 nav { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; }
-nav a { color: #bcd6f2; text-decoration: none; padding: 4px 8px; border-radius: 6px; }
-nav a:hover, nav a.active { color: #fff; background: rgba(188, 214, 242, 0.14); }
+nav a { color: #f3d9a8; text-decoration: none; padding: 4px 8px; border-radius: 6px; }
+nav a:hover, nav a.active { color: #fff; background: rgba(240, 176, 64, 0.16); }
 main { max-width: 960px; margin: 28px auto 64px; padding: 0 20px; }
-.foot { max-width: 960px; margin: -40px auto 40px; padding: 0 20px; color: #9fb3cc; font-size: 13.5px; }
-.foot a { color: #96d6ff; }
+.foot { max-width: 960px; margin: -40px auto 40px; padding: 0 20px; color: #c9b292; font-size: 13.5px; }
+.foot a { color: #ffd27a; }
 h1 { font-size: 28px; margin: 0 0 12px; color: #fff; }
-h2 { font-size: 20px; margin: 28px 0 10px; color: #cfe4fb; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px; }
-h3 { font-size: 16px; margin: 18px 0 8px; color: #ffc46b; }
+h2 { font-size: 20px; margin: 28px 0 10px; color: #f3d9a8; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px; }
+h3 { font-size: 16px; margin: 18px 0 8px; color: #ffb347; }
 h2, h3 { scroll-margin-top: 96px; }                       /* (a link to a heading lands below the sticky bar) */
-p, li { color: #d6e4f3; font-size: 15px; }
+p, li { color: #efe2cc; font-size: 15px; }
 ul, ol { padding-left: 22px; }
 li { margin: 5px 0; }
 code {
-  background: rgba(255,255,255,0.08); color: #e6f1ff; padding: 1px 5px;
+  background: rgba(255,255,255,0.08); color: #fff1da; padding: 1px 5px;
   border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em;
 }
 pre {
-  background: rgba(6, 12, 23, 0.85); border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(20, 12, 6, 0.85); border: 1px solid rgba(255,255,255,0.12);
   border-radius: 10px; padding: 14px; overflow-x: auto;
 }
 pre code { background: none; padding: 0; }
@@ -60,12 +60,12 @@ th, td {
   text-align: left; padding: 8px 10px; border: 1px solid rgba(255,255,255,0.12);
   vertical-align: top;
 }
-th { background: rgba(188, 214, 242, 0.12); color: #e6f1ff; font-weight: 700; }
+th { background: rgba(240, 176, 64, 0.14); color: #fff1da; font-weight: 700; }
 tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
 blockquote { margin: 14px 0 20px; padding: 10px 14px; border-left: 4px solid #ffc46b; background: rgba(255,196,107,0.08); border-radius: 6px; }
 blockquote p { margin: 0; }
 .card {
-  background: rgba(19, 36, 63, 0.95); border: 1px solid rgba(188, 214, 242, 0.25);
+  background: rgba(52, 32, 18, 0.95); border: 1px solid rgba(240, 176, 64, 0.3);
   border-radius: 14px; padding: 24px; max-width: 600px;
 }
 .dl-btn {
@@ -77,7 +77,7 @@ blockquote p { margin: 0; }
   display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 14px 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
 }
-.meta .k { color: #8aa3c2; }
+.meta .k { color: #c9a77a; }
 @media print {
   body { background: #fff; color: #111; }
   header { display: none; }
@@ -91,7 +91,7 @@ def md_inline(text: str) -> str:
     s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", s)
-    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2" style="color:#bcd6f2;">\1</a>', s)
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2" style="color:#ffd27a;">\1</a>', s)
     return s
 
 def slug(text: str) -> str:
@@ -185,7 +185,7 @@ def md_to_html(md: str) -> str:
     close_lists()
     return "\n".join(out)
 
-VERSION = "0.2"   # shown on every page (and in the manual and cheat sheet titles)
+VERSION = "0.1"   # shown on every page (and in the manual and cheat sheet titles)
 
 
 def page_shell(title: str, active: str, body: str) -> str:
@@ -196,36 +196,36 @@ def page_shell(title: str, active: str, body: str) -> str:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>{html.escape(title)} — 6❄7</title>
-<meta name="description" content="6 Snowflake 7 {html.escape(title.lower())}: snow-crystal music for the M-VAVE FM-1.">
+<title>{html.escape(title)} — Valvette v{VERSION} beta</title>
+<meta name="description" content="Valvette {html.escape(title.lower())}: a tube keyboard for the M-VAVE FM-1.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="6❄️7">
-<meta property="og:title" content="6❄️7 {html.escape(title.lower())}">
-<meta name="twitter:title" content="6❄️7 {html.escape(title.lower())}">
-<meta property="og:description" content="Snow-crystal music for the M-VAVE FM-1: firmware and a studio in your browser.">
-<meta property="og:url" content="https://sfrey.github.io/6snowflake7/{active}.html">
-<meta property="og:image" content="https://sfrey.github.io/6snowflake7/icons/social-card.png">
+<meta property="og:site_name" content="Valvette">
+<meta property="og:title" content="Valvette {html.escape(title.lower())}">
+<meta name="twitter:title" content="Valvette {html.escape(title.lower())}">
+<meta property="og:description" content="A tube keyboard with a little dance band, for the M-VAVE FM-1: firmware and a studio in your browser.">
+<meta property="og:url" content="https://sfrey.github.io/valvette/{active}.html">
+<meta property="og:image" content="https://sfrey.github.io/valvette/icons/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://sfrey.github.io/6snowflake7/icons/social-card.png">
+<meta name="twitter:image" content="https://sfrey.github.io/valvette/icons/social-card.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <style>{DOC_CSS}</style>
 </head>
 <body>
 <header><div class="bar">
-  <a class="brand" href="index.html" aria-label="6 Snowflake 7, the studio">6❄7</a>
-  <span class="ver" title="Beta: tested on the original FM-1 flash chip, designed for both">v{VERSION} beta</span>
+  <a class="brand" href="index.html" aria-label="Valvette, the studio">VALVETTE</a>
+  <span class="ver" title="Beta: not yet tested on an FM-1">v{VERSION} beta</span>
   <nav aria-label="Site">
     <a href="index.html"{cur("home")}>Studio</a>
     <a href="manual.html"{cur("manual")}>Manual</a>
     <a href="cheatsheet.html"{cur("cheatsheet")}>Cheat sheet</a>
     <a href="download.html"{cur("download")}>Download</a>
-    <a href="https://github.com/sfrey/6snowflake7">GitHub</a>
+    <a href="https://github.com/sfrey/valvette">GitHub</a>
   </nav>
 </div></header>
 <main>{body}</main>
-<footer class="foot"><p>6❄7 is free software (GPL-3.0). Source code, issues and releases: <a href="https://github.com/sfrey/6snowflake7">github.com/sfrey/6snowflake7</a>.</p></footer>
+<footer class="foot"><p>Valvette is free software (GPL-3.0), inspired by Georges Jenny's Ondioline. Source code, issues and releases: <a href="https://github.com/sfrey/valvette">github.com/sfrey/valvette</a>.</p></footer>
 </body>
 </html>
 """
@@ -235,7 +235,7 @@ def main():
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir(parents=True)
-    for fn in ("index.html", "style.css", "app.js", "6snowflake7.wasm", "manifest.webmanifest", "sw.js"):
+    for fn in ("index.html", "style.css", "app.js", "valvette.wasm", "manifest.webmanifest", "sw.js"):
         shutil.copy2(WEB / fn, SITE / fn)
     shutil.copytree(WEB / "icons", SITE / "icons")
     shutil.copytree(WEB / "vendor", SITE / "vendor")
@@ -247,23 +247,24 @@ def main():
     (SITE / "manual.html").write_text(page_shell("Manual", "manual", md_to_html(manual_md)), encoding="utf-8")
     (SITE / "cheatsheet.html").write_text(page_shell("Cheat sheet", "cheatsheet", md_to_html(cheat_md)), encoding="utf-8")
 
-    dl_body = f"""<h1>Download 6❄7 v{VERSION} beta</h1>
+    dl_body = f"""<h1>Download Valvette v{VERSION} beta</h1>
     <div class="card">
-      <p><strong>Beta.</strong> 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the
-      newer chip, though it is designed to work with both. If you try it, back up your factory flash first, and please report what happens.</p>
-      <a class="dl-btn" href="{FW_URL}">Download 6snowflake7.fwsc</a>
-      <p>Identity <code>FM-1_867</code>. Built from source by GitHub Actions, with a build provenance attestation and
+      <p><strong>Beta.</strong> Valvette has not yet been tested on an FM-1. It is built on the same platform as other
+      FM-1 firmware and is designed to work with both the original and the newer flash chip. If you try it, back up your
+      factory flash first, and please report what happens.</p>
+      <a class="dl-btn" href="{FW_URL}">Download valvette.fwsc</a>
+      <p>Identity <code>FM-1_853</code>. Built from source by GitHub Actions, with a build provenance attestation and
       SHA-256 sums on the <a href="{REL_URL}">release page</a>.</p>
     </div>
     <h2>Install</h2>
     <ol>
       <li>Back up your FM-1's factory flash.</li>
-      <li>Connect the FM-1 over USB and run <code>python3 tools/fm1_install.py 6snowflake7.fwsc</code>.</li>
-      <li>If an install is interrupted, hold <strong>OCT−</strong> while powering on for USB rescue mode.</li>
+      <li>Connect the FM-1 over USB and run <code>python3 tools/fm1_install.py valvette.fwsc</code>, or use the Firmware Hub in your browser.</li>
+      <li>If an install is interrupted, start it again from the computer: the update loader stays on the FM-1 and finishes it.</li>
       <li>The <a href="manual.html">manual</a> and the <a href="cheatsheet.html">cheat sheet</a> explain the controls.</li>
     </ol>"""
     (SITE / "download.html").write_text(page_shell("Download", "download", dl_body), encoding="utf-8")
-    print(f"Built the 6 Snowflake 7 site in {SITE} ({len(list(SITE.iterdir()))} entries)")
+    print(f"Built the Valvette site in {SITE} ({len(list(SITE.iterdir()))} entries)")
 
 
 if __name__ == "__main__":

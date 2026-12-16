@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>6❄7 — snow-crystal music for the M-VAVE FM-1</title>
-<meta name="description" content="6❄7 grows a snow crystal from the weather and plays it as a song. Firmware for the M-VAVE FM-1 and a studio in your browser.">
-<meta name="theme-color" content="#0b1628">
+<title>Valvette v0.1 beta: a tube keyboard for the M-VAVE FM-1</title>
+<meta name="description" content="Valvette is a singing tube keyboard with a little dance band, inspired by the Ondioline. Firmware for the M-VAVE FM-1 and a studio in your browser.">
+<meta name="theme-color" content="#1a100a">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="6❄️7">
-<meta property="og:title" content="6❄️7: snow-crystal music for the M-VAVE FM-1">
-<meta name="twitter:title" content="6❄️7: snow-crystal music for the M-VAVE FM-1">
-<meta property="og:description" content="Grow a snow crystal from the weather and hear it as a song. Firmware for the M-VAVE FM-1 and a studio in your browser.">
-<meta property="og:url" content="https://sfrey.github.io/6snowflake7/">
-<meta property="og:image" content="https://sfrey.github.io/6snowflake7/icons/social-card.png">
+<meta property="og:site_name" content="Valvette">
+<meta property="og:title" content="Valvette: a tube keyboard for the M-VAVE FM-1">
+<meta name="twitter:title" content="Valvette: a tube keyboard for the M-VAVE FM-1">
+<meta property="og:description" content="A singing tube keyboard you play with your whole hand, and a little dance band that plays along. Firmware for the M-VAVE FM-1 and a studio in your browser.">
+<meta property="og:url" content="https://sfrey.github.io/valvette/">
+<meta property="og:image" content="https://sfrey.github.io/valvette/icons/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A six-armed snow crystal beside the name 6❄️7: every song is a snow crystal.">
+<meta property="og:image:alt" content="A glowing amber valve beside the name Valvette.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://sfrey.github.io/6snowflake7/icons/social-card.png">
+<meta name="twitter:image" content="https://sfrey.github.io/valvette/icons/social-card.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -26,145 +26,135 @@
 <body>
 <a class="skip" href="#studio">Skip to the studio</a>
 <header class="top">
-  <a class="brand" href="index.html"><img src="icons/icon-192.png" alt="" width="32" height="32"><span aria-hidden="true">6❄7</span><span class="vh">6 Snowflake 7</span></a>
-  <span class="hver" title="Beta: tested on the original FM-1 flash chip, designed for both">v0.2 beta</span>
+  <a class="brand" href="index.html"><img src="icons/icon-192.png" alt="" width="32" height="32"><span>VALVETTE</span></a>
+  <span class="hver" title="Beta: not yet tested on an FM-1">v0.1 beta</span>
   <nav aria-label="Site">
     <a href="index.html" aria-current="page">Studio</a>
     <a href="manual.html">Manual</a>
     <a href="cheatsheet.html">Cheat sheet</a>
     <a href="download.html">Download</a>
-    <a href="https://github.com/sfrey/6snowflake7">GitHub</a>
+    <a href="https://github.com/sfrey/valvette">GitHub</a>
   </nav>
 </header>
 
-<p class="beta" role="note"><strong>Beta 0.2.</strong> Tested on an FM-1 with the original flash chip, <strong>not yet on one with the newer chip</strong> (it is designed for both). If you flash it, back up your FM-1 first.</p>
+<p class="beta" role="note"><strong>Beta 0.1.</strong> The studio runs the same code as the firmware. The firmware has <strong>not yet been tested on an FM-1</strong>; it is designed for both the original and the newer flash chip. If you flash it, back up your FM-1 first.</p>
 
 <main id="studio">
-  <section class="hero" aria-labelledby="t-flake">
+  <section class="hero" aria-labelledby="t-unit">
     <div class="unit">
-      <h1 id="t-flake" class="vh">The FM-1</h1>
+      <h1 id="t-unit" class="vh">Valvette</h1>
       <figure class="screen">
-        <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1 screen, still growing a snow crystal"></canvas>
+        <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1 screen"></canvas>
       </figure>
       <p id="caption" class="caption" aria-live="polite"></p>
       <p id="sr" class="vh" aria-live="polite"></p>
       <div class="start" id="start-card">
-        <p class="ver">6❄7 v0.2 beta</p>
-        <p>Every 6❄7 song is a snow crystal. Pick the weather, grow a flake, and listen to it: each of its six arms is a section of the song.</p>
+        <p class="ver">Valvette v0.1 beta</p>
+        <p>Valvette is a singing tube keyboard, inspired by Georges Jenny's Ondioline. Play it with your whole hand: press into a key to swell, push sideways to wobble. A little dance band plays along.</p>
         <button type="button" id="btn-start" class="big">Start the sound</button>
         <p class="small">Browsers need one click before they make sound.</p>
       </div>
 
-      <div class="transport" role="group" aria-label="Transport">
+      <div class="transport" role="group" aria-label="The band">
         <button type="button" id="btn-play" class="big" aria-pressed="false">Play</button>
-        <button type="button" id="btn-grow">Grow a new flake</button>
+        <button type="button" id="btn-new">A new tune</button>
         <button type="button" id="btn-rec" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="lbl">Record an MP3</span></button>
-        <select id="recfmt" aria-label="Recording format"><option value="mp3">MP3</option><option value="wav">WAV</option></select>
+        <label class="inline"><span class="vh">Recording format</span>
+          <select id="recfmt"><option value="mp3">MP3</option><option value="wav">WAV</option></select></label>
+        <div class="meter" id="meter" role="presentation"><div></div></div>
       </div>
 
-      <div class="fm" role="group" aria-label="FM-1 controls">
-        <div class="knobs" id="knobs"></div>
-        <div class="knobs encs" id="encs"></div>
-        <div class="fmb" id="fmbtns"></div>
+      <div class="coderow">
+        <label for="code">Tune code</label>
+        <input id="code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-describedby="code-help">
+        <button type="button" id="btn-load">Play this code</button>
+        <button type="button" id="btn-share">Copy a link</button>
+        <p id="code-help" class="small">Seven characters, like C42-7ABQ: the key, the style, the tempo, then the tune itself. The same code plays the same tune on every Valvette.</p>
       </div>
-      <div id="kbd" class="kbd" tabindex="0" role="group" aria-label="Keyboard. Focus it and use your computer keys."></div>
-      <p class="small">Hold a button to hold it, as on the FM-1 (hold OCT+ for a new flake; hold SEL and press F3 to A♯3 for the moves, or use the Moves buttons below). Your computer keys play while the keyboard has focus: <kbd>A</kbd> to <kbd>K</kbd> are white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> black ones, <kbd>Z</kbd> and <kbd>X</kbd> change the octave.</p>
-    </div>
-
-    <div class="side">
-      <div class="dl">
-        <a class="dl-btn" id="dl-fw" href="https://github.com/sfrey/6snowflake7/releases/latest/download/6snowflake7.fwsc">Download the FM-1 firmware <span>beta 0.2, tested on the original chip</span></a>
-        <p class="small"><a href="manual.html#before-you-flash">How to install</a> · <a href="manual.html">Manual</a> · <a href="cheatsheet.html">Cheat sheet</a></p>
-      </div>
-
-      <div class="codebox">
-        <label for="code">Flake code</label>
-        <div class="row">
-          <input id="code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-describedby="code-help">
-          <button type="button" id="btn-load">Grow it</button>
-          <button type="button" id="btn-share">Copy link</button>
-        </div>
-        <p id="code-help" class="small">Seven letters hold the whole song: the form and scale (1st), the key (2nd), the weather (3rd and 4th) and the seed. Share one and a friend hears the same flake.</p>
-      </div>
-
-      <dl class="facts" id="facts">
-        <div><dt>Form</dt><dd id="f-form">-</dd></div>
+      <dl class="facts">
+        <div><dt>Style</dt><dd id="f-style">-</dd></div>
         <div><dt>Key</dt><dd id="f-key">-</dd></div>
         <div><dt>Tempo</dt><dd id="f-bpm">-</dd></div>
-        <div><dt>Habit</dt><dd id="f-habit">-</dd></div>
-        <div><dt>Ice</dt><dd id="f-ice">-</dd></div>
-        <div><dt>Arm</dt><dd id="f-arm">-</dd></div>
+        <div><dt>Now</dt><dd id="f-where">-</dd></div>
+        <div><dt>Chord</dt><dd id="f-chord">-</dd></div>
       </dl>
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="t-weather">
-    <h2 id="t-weather">The weather</h2>
-    <div class="weather">
-      <div class="pad-wrap">
-        <canvas id="pad" width="440" height="300" tabindex="0" role="slider"
-                aria-label="Habit Pad: temperature left to right, humidity bottom to top. Arrow keys move it."
-                aria-valuetext=""></canvas>
-        <p class="small">Warm or very cold air grows plates. Near −15 °C with plenty of moisture, ferns branch. Each new flake brings its own random weather, and the pad jumps to it. Move the pad to colour the sound.</p>
+  <section aria-labelledby="t-play">
+    <h2 id="t-play">Play it</h2>
+    <div class="row">
+      <div class="field">
+        <span class="lab" id="l-model">Model</span>
+        <div class="chips" id="models" role="radiogroup" aria-labelledby="l-model"></div>
       </div>
-      <div class="choose">
-        <fieldset>
-          <legend>Form</legend>
-          <div id="forms" class="chips"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Scale</legend>
-          <div id="scales" class="chips"></div>
-        </fieldset>
-        <div class="row2">
-          <label>Preset <select id="preset"></select></label>
-          <label>Lead voice <select id="habit"></select></label>
-        </div>
-        <div class="row2 toggles">
-          <label><input type="checkbox" id="evolve"> Evolve: when a song ends, grow its sibling</label>
-          <label><input type="checkbox" id="motion"> Moving pictures</label>
-          <label><input type="checkbox" id="autoplay"> Play the flake on start</label>
-        </div>
+      <div class="field">
+        <label class="lab" for="preset">Preset</label>
+        <select id="preset"></select>
       </div>
     </div>
-  </section>
-
-  <section class="panel" aria-labelledby="t-moves">
-    <h2 id="t-moves">Moves</h2>
-    <p class="small">Hold a move while the song plays. On the FM-1: hold SEL and press F3 to A♯3.</p>
+    <div class="playarea">
+      <div class="knee">
+        <label for="knee">Knee</label>
+        <input type="range" id="knee" min="0" max="127" step="1" orient="vertical" aria-describedby="knee-help">
+        <p id="knee-help" class="small">The knee lever: the volume swell under the keyboard.</p>
+      </div>
+      <div class="keys-wrap">
+        <div id="kbd" class="kbd" tabindex="0" role="application" aria-roledescription="keyboard" aria-describedby="kbd-help"></div>
+        <p id="kbd-help" class="small">Press a key and slide your finger up it to press harder (the tone swells and brightens), or push sideways to bend it, as the Ondioline's sprung keys do. Let go and it springs back. With a computer keyboard: A W S E D F T G Y H U J K for the keys, Z and X for the octave, the arrow keys to press and bend while a key is held.</p>
+      </div>
+      <div class="wob">
+        <button type="button" id="btn-wobble">Wobble</button>
+        <p class="small">Flick the key: a little sprung vibrato.</p>
+      </div>
+    </div>
+    <h3>Tabs <small id="tabs-count"></small></h3>
+    <p class="small">The tone tabs, like the stops on an organ. Up to six at once: each one shapes the tone, and the level stays even.</p>
+    <div class="tabs" id="tabs"></div>
+    <h3>Moves</h3>
     <div class="moves" id="moves"></div>
   </section>
 
-  <section class="panel" aria-labelledby="t-pedals">
-    <h2 id="t-pedals">Sound</h2>
-    <p class="small">Grouped and named as the FM-1's pages; the button that opens each page is in brackets.</p>
-    <div id="pedals" class="groups"></div>
-  </section>
-
-  <section class="panel" aria-labelledby="t-gallery">
-    <h2 id="t-gallery">Bentley gallery</h2>
-    <p class="small">Eight flakes worth keeping, named for the farmer who photographed 5,000 of them. Kept in this browser.</p>
-    <ol class="gallery" id="gallery"></ol>
-  </section>
-
-  <section class="panel" aria-labelledby="t-deep">
-    <details>
-      <summary><h2 id="t-deep">Deep controls</h2></summary>
-      <div id="deep"></div>
-    </details>
-  </section>
-
-  <section class="panel" aria-labelledby="t-out">
-    <h2 id="t-out">Output</h2>
-    <div class="row2">
-      <span class="small">Level (the volume is on Flake, above)</span>
-      <span id="meter" class="meter" aria-hidden="true"><i></i></span>
+  <section aria-labelledby="t-band">
+    <h2 id="t-band">The band</h2>
+    <div class="field">
+      <span class="lab" id="l-style">Style</span>
+      <div class="chips" id="styles" role="radiogroup" aria-labelledby="l-style"></div>
     </div>
+    <div class="sliders" id="band"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="next"> When a tune ends, play the next one</label>
+      <label><input type="checkbox" id="autoplay"> Play a tune when Valvette starts</label>
+    </div>
+    <h3>Mix</h3>
+    <div class="sliders" id="mix"></div>
+  </section>
+
+  <section aria-labelledby="t-book">
+    <h2 id="t-book">Songbook</h2>
+    <p class="small">Eight tunes to keep. They are kept in this browser, and on the FM-1 with SAVE.</p>
+    <ol class="book" id="book"></ol>
+  </section>
+
+  <section aria-labelledby="t-sound">
+    <h2 id="t-sound">The sound</h2>
+    <div class="groups" id="sound"></div>
+  </section>
+
+  <section aria-labelledby="t-fm">
+    <h2 id="t-fm">The FM-1's own controls</h2>
+    <p class="small">The same buttons and knobs as on the FM-1, for learning it or for playing it here the same way.</p>
+    <div class="fm">
+      <div class="knobs" id="knobs"></div>
+      <div class="encs" id="encs"></div>
+      <div class="fmbtns" id="fmbtns"></div>
+    </div>
+    <h3>MIDI</h3>
+    <p><button type="button" id="btn-midi">Use a MIDI keyboard</button> <span id="midi-state" class="small"></span></p>
   </section>
 </main>
-
 <footer class="foot">
-  <p>6❄7 (6 Snowflake 7) is free software (GPL-3.0), built on the Dinghy FM-1 platform. Snow crystals are grown by Reiter's hexagonal automaton; the habits follow Ukichiro Nakaya's diagram. Not affiliated with M-VAVE. Source code, issues and releases: <a href="https://github.com/sfrey/6snowflake7">github.com/sfrey/6snowflake7</a>.</p>
+  <p>Valvette is free software (GPL-3.0), inspired by the Ondioline, the electronic keyboard Georges Jenny built in France from the 1940s. It is not affiliated with anyone who makes or sells one. Source code, issues and releases: <a href="https://github.com/sfrey/valvette">github.com/sfrey/valvette</a>.</p>
 </footer>
 <script src="vendor/lame.min.js"></script>
 <script src="app.js"></script>

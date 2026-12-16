@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* 6 Snowflake 7 WebAssembly Platform Bridge (included by platform.c when DINGHY_WASM is defined).
- * Runs the EXACT SAME C firmware (6snowflake7.c, sf_grow.h, sf_dsp.h, sf_song.h, sf_ui.h, gfx.c)
+/* Valvette WebAssembly platform bridge (included by platform.c when DINGHY_WASM is defined).
+ * Runs the EXACT SAME C firmware (valvette.c, vt_dsp.h, vt_band.h, vt_ui.h, gfx.c)
  * bit-for-bit in the browser with zero float, zero libc, zero Asyncify. */
 #include <stdint.h>
 
 #ifndef APP_NAME
-#define APP_NAME "6 SNOWFLAKE 7"
+#define APP_NAME "VALVETTE"
 #endif
 #ifndef APP_VER
 #define APP_VER "1.0"
@@ -148,10 +148,10 @@ static int32_t wasm_mix_buf[WASM_MAX_FRAMES * 2u];
 static int16_t wasm_pcm_buf[WASM_MAX_FRAMES * 2u];
 static uint32_t wasm_master_q10 = 880u; /* ~86% default master knob */
 
-/* Forward declarations fulfilled by 6snowflake7.c (included after platform.c) */
+/* Forward declarations fulfilled by valvette.c (included after platform.c) */
 static void app_audio(int32_t *out, uint32_t n);
-static void sf_app_init(void);
-static void sf_app_step(void);
+static void vt_app_init(void);
+static void vt_app_step(void);
 
 /* Exported WebAssembly API */
 #define WASM_EXPORT __attribute__((visibility("default")))
@@ -164,13 +164,13 @@ WASM_EXPORT void wasm_init(void)
     wasm_edges = 0u;
     wasm_rel = 0u;
     wasm_note_edges = 0u;
-    sf_app_init();
+    vt_app_init();
 }
 
 WASM_EXPORT void wasm_step(uint32_t now_ms)
 {
     fm1_ms = now_ms;
-    sf_app_step();
+    vt_app_step();
 }
 
 WASM_EXPORT int16_t *wasm_audio_process(uint32_t n_frames)

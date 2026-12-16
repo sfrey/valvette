@@ -1,13 +1,14 @@
-/* 6 Snowflake 7 studio: the FM-1 firmware (web/6snowflake7.wasm, the same C) runs here on the page's thread; its audio goes
- * to an AudioWorklet through a short queue. Nothing here composes or synthesises: the firmware does it all. */
+/* Valvette studio: the FM-1 firmware (web/valvette.wasm, the same C) runs here on the page's thread; its audio goes to an
+ * AudioWorklet through a short queue. Nothing here composes or synthesises: the firmware does it all. The page adds
+ * hands: a keyboard you press into and push sideways, a knee lever, and the tabs and moves as buttons. */
 'use strict';
 (() => {
   const SR = 44100, CHUNK = 512;
   const $ = (id) => document.getElementById(id);
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PG = { HOME: 0, HABIT: 1, W1: 2, W2: 3, VOICE: 4, ENV: 5, SHIM: 6, SONG: 7, MIX: 8, DRUMS: 9, GALLERY: 10, ARP: 11, GLOBAL: 12, CODE: 13 };
+  const PG = { PLAY: 0, TABS: 1, VOICE: 2, TOUCH: 3, VIB: 4, CAB: 5, BAND: 6, MIX: 7, BOOK: 8, CODE: 9, REPEAT: 10, GLOBAL: 11 };
   const BTN = { OCT_DOWN: 0, OCT_UP: 1 };
-  const STORE_KEY = 'sixfold-store-v3', THUMB_KEY = 'sixfold-thumbs';
+  const STORE_KEY = 'valvette-store-v1';
+  const ART = !!window.VALVETTE_ARTIFACT;
 
   let ex = null;            // the wasm exports
   const mem8 = () => new Uint8Array(ex.memory.buffer);
@@ -17,13 +18,15 @@
   const knob = (pg, k) => ex.wasm_knob_get(pg, k);
   const knobSet = (pg, k, v) => ex.wasm_knob_set(pg, k, v | 0);
   const knobText = (pg, k) => cstr(ex.wasm_knob_text(pg, k));
-  const codeText = (c) => cstr(ex.wasm_code_text(c));   // codes are plain numbers here (34 bits)
+  const codeText = (c) => cstr(ex.wasm_code_text(c));   // codes are plain numbers here (35 bits)
   const curCode = () => ex.wasm_code(0);
+  const title = (s) => s.toLowerCase().replace(/(^|[\s-])\w/g, (c) => c.toUpperCase());
   function parseCode(s) {
     const p = ex.wasm_buf(), b = new TextEncoder().encode(String(s).slice(0, 20) + '\0');
     mem8().set(b.subarray(0, 32), p);
     return ex.wasm_parse_code(p);
   }
+  function announce(t) { const r = $('sr'); r.textContent = ''; setTimeout(() => { r.textContent = t; }, 50); }
 
   /* ------------------------------------------------------------------ settings in localStorage */
   let lastStore = '';
@@ -46,12 +49,10 @@
     s = btoa(s);
     if (s !== lastStore) { try { localStorage.setItem(STORE_KEY, s); lastStore = s; } catch (e) { /* private mode */ } }
   }
-  let thumbs = {};
-  try { thumbs = JSON.parse(localStorage.getItem(THUMB_KEY) || '{}'); } catch (e) { thumbs = {}; }
 
   /* ------------------------------------------------------------------ audio */
   const WORKLET = `
-class SnowOut extends AudioWorkletProcessor {
+class ValvetteOut extends AudioWorkletProcessor {
   constructor() { super(); this.q = []; this.c = null; this.pos = 0; this.used = 0; this.n = 0;
     this.step = 44100 / sampleRate; this.port.onmessage = (e) => this.q.push(e.data); }
   process(_, outs) {
@@ -71,8 +72,9 @@ class SnowOut extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('snow67-out', SnowOut);`;
-  let ctx = null, node = null, spNode = null, spQueue = [], sent = 0, used = 0, vol = 0.8;
+registerProcessor('valvette-out', ValvetteOut);`;
+  let ctx = null, node = null, spNode = null, spQueue = [], sent = 0, used = 0;
+  const vol = 0.85;
   let idleT0 = performance.now(), idleSent = 0, rec = null;
 
   async function startAudio() {
@@ -82,7 +84,7 @@ registerProcessor('snow67-out', SnowOut);`;
     try {
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
       await ctx.audioWorklet.addModule(url);
-      node = new AudioWorkletNode(ctx, 'snow67-out', { numberOfInputs: 0, outputChannelCount: [2] });
+      node = new AudioWorkletNode(ctx, 'valvette-out', { numberOfInputs: 0, outputChannelCount: [2] });
       node.port.onmessage = (e) => { used = e.data; };
       node.connect(ctx.destination);
     } catch (e) {                                  // no AudioWorklet: a ScriptProcessor pulls the same queue
@@ -100,7 +102,6 @@ registerProcessor('snow67-out', SnowOut);`;
     sent = used = 0;
     if (ctx.state !== 'running') await ctx.resume();
   }
-
   function renderChunk(send) {
     ex.wasm_step(Math.floor(performance.now()) >>> 0);
     const p = ex.wasm_audio_process(CHUNK);
@@ -115,7 +116,7 @@ registerProcessor('snow67-out', SnowOut);`;
   function pump() {
     if (!ex) return;
     if (ctx && ctx.state === 'running') {
-      const target = (document.hidden ? 1.5 : spNode ? 0.25 : 0.12) * SR;
+      const target = (document.hidden ? 1.5 : spNode ? 0.25 : 0.08) * SR;
       let n = 0;
       while (sent - used < target && n++ < 64) renderChunk(true);
       if (n === 0) ex.wasm_step(Math.floor(performance.now()) >>> 0);
@@ -127,173 +128,29 @@ registerProcessor('snow67-out', SnowOut);`;
       if (n === 0) ex.wasm_step(Math.floor(performance.now()) >>> 0);
     }
   }
-
-  /* ------------------------------------------------------------------ the flake */
-  const fc = document.createElement('canvas'); fc.width = fc.height = 720;   // the flake, drawn for the gallery's pictures
-  const fx = fc.getContext('2d');
-  let geo = null;
-  function buildGeo() {
-    const D = ex.wasm_flake_dim(), R = (D - 1) / 2, W = fc.width, s = (W * 0.47) / (Math.sqrt(3) * R);
-    const cells = [];
-    for (let r = -R; r <= R; r++) for (let q = -R; q <= R; q++) {
-      const d = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
-      if (d > R) continue;
-      const x = s * Math.sqrt(3) * (q + r / 2), y = s * 1.5 * r;
-      const ang = (Math.atan2(y, x) * 180 / Math.PI + 30 + 360) % 360;
-      cells.push({ i: (r + R) * D + (q + R), x: W / 2 + x, y: W / 2 + y, d, sec: Math.floor(ang / 60) % 6 });
-    }
-    const hex = [];
-    for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); hex.push([Math.cos(a) * s * 1.04, Math.sin(a) * s * 1.04]); }
-    geo = { D, R, cells, hex, s };
-  }
-  function drawFlake(into, size) {
-    const c = into || fx, W = size || fc.width, sc = W / fc.width;
-    const NO = ex.wasm_nofreeze(), map = new Uint16Array(ex.memory.buffer, ex.wasm_flake_map(), geo.D * geo.D);
-    let maxStep = 1;
-    for (const cl of geo.cells) { const v = map[cl.i]; if (v !== NO && v > maxStep) maxStep = v; }
-    const playing = !into && get(0) && !get(6);
-    let arm = -1, rad = 0, played = 0;
-    if (playing) {
-      const st = get(1), spsec = get(3) * 16;
-      arm = Math.min(5, Math.floor(st / spsec));
-      rad = get(23) ? Math.floor((st % spsec) * (get(8) + 1) / spsec) : geo.R;
-      played = arm;
-    }
-    c.clearRect(0, 0, W, W);
-    c.save(); c.scale(sc, sc);
-    for (const cl of geo.cells) {
-      const v = map[cl.i];
-      if (v === NO) continue;
-      const age = v / maxStep;
-      let fill;
-      if (playing && cl.sec === arm && cl.d <= rad) fill = `hsl(39 100% ${62 + 20 * age}%)`;
-      else if (playing && cl.sec < played) fill = `hsl(205 70% ${78 + 18 * age}%)`;
-      else fill = `hsl(212 ${55 - 30 * age}% ${66 + 30 * age}%)`;
-      c.fillStyle = fill;
-      c.beginPath();
-      const h = geo.hex;
-      c.moveTo(cl.x + h[0][0], cl.y + h[0][1]);
-      for (let k = 1; k < 6; k++) c.lineTo(cl.x + h[k][0], cl.y + h[k][1]);
-      c.fill();
-    }
-    c.restore();
+  let started = false;
+  async function ensureAudio() {
+    if (started && ctx && ctx.state === 'running') return;
+    started = true;
+    await startAudio();
+    $('start-card').classList.add('done');
   }
 
-  /* ------------------------------------------------------------------ the Habit Pad */
-  const pad = $('pad'), px = pad.getContext('2d');
-  const NK_COL = ['#5d86b8', '#3496b0', '#6c9aa3', '#9fb7d9', '#cfe1f5', '#7ea6cf'];
-  let padBg = null;
-  function padBackground() {
-    const W = pad.width, H = pad.height, img = px.createImageData(W, H), names = {};
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const t = Math.min(31, Math.floor(x / W * 32)), h = Math.min(31, Math.floor((1 - y / H) * 32));
-      const n = ex.wasm_nakaya(t, h), col = NK_COL[n % 6], o = (y * W + x) * 4;
-      img.data[o] = parseInt(col.slice(1, 3), 16) * 0.42; img.data[o + 1] = parseInt(col.slice(3, 5), 16) * 0.42;
-      img.data[o + 2] = parseInt(col.slice(5, 7), 16) * 0.5; img.data[o + 3] = 255;
-      (names[n] = names[n] || []).push([x, y]);
-    }
-    padBg = { img, labels: Object.entries(names).map(([n, pts]) => {
-      let sx = 0, sy = 0; for (const p of pts) { sx += p[0]; sy += p[1]; }
-      return { name: text(4, +n), x: sx / pts.length, y: sy / pts.length };
-    }) };
-  }
-  function drawPad() {
-    const W = pad.width, H = pad.height, t = knob(PG.HOME, 0), h = knob(PG.HOME, 1);
-    px.putImageData(padBg.img, 0, 0);
-    px.font = '600 13px system-ui'; px.textAlign = 'center'; px.fillStyle = 'rgba(234,244,255,.85)';
-    for (const l of padBg.labels) px.fillText(l.name, l.x, l.y);
-    px.fillStyle = 'rgba(188,214,242,.8)'; px.textAlign = 'left'; px.fillText('0 °C', 6, H - 6);
-    px.textAlign = 'right'; px.fillText('−30 °C', W - 6, H - 6);
-    px.textAlign = 'left'; px.fillText('↑ more moisture', 6, 16);
-    const x = t / 127 * W, y = (1 - h / 127) * H;
-    px.strokeStyle = '#ffc46b'; px.lineWidth = 3; px.beginPath(); px.arc(x, y, 11, 0, 7); px.stroke();
-    px.fillStyle = '#ffc46b'; px.beginPath(); px.arc(x, y, 3, 0, 7); px.fill();
-    const hab = text(4, ex.wasm_nakaya(t >> 2, h >> 2));
-    pad.setAttribute('aria-valuetext', `${knobText(PG.HOME, 0).replace('-', '−')}, humidity ${Math.round(h * 100 / 127)} percent: ${hab.toLowerCase()} weather`);
-  }
-  function padSet(t, h) { knobSet(PG.HOME, 0, Math.max(0, Math.min(127, t))); knobSet(PG.HOME, 1, Math.max(0, Math.min(127, h))); drawPad(); }
-  function padPointer(e) {
-    const r = pad.getBoundingClientRect();
-    padSet(Math.round((e.clientX - r.left) / r.width * 127), Math.round((1 - (e.clientY - r.top) / r.height) * 127));
-  }
-  pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); padPointer(e); });
-  pad.addEventListener('pointermove', (e) => { if (e.buttons) padPointer(e); });
-  pad.addEventListener('keydown', (e) => {
-    const t = knob(PG.HOME, 0), h = knob(PG.HOME, 1), d = e.shiftKey ? 16 : 4;
-    const m = { ArrowRight: [d, 0], ArrowLeft: [-d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];
-    if (m) { e.preventDefault(); padSet(t + m[0], h + m[1]); }
-  });
-
-  /* ------------------------------------------------------------------ controls */
-  const forms = $('forms');
-  for (let i = 0; i < 6; i++) {
-    const l = document.createElement('label');
-    l.innerHTML = `<input type="radio" name="form" value="${i}"><span></span>`;
-    forms.appendChild(l);
-  }
-  forms.addEventListener('change', (e) => { knobSet(PG.SONG, 0, +e.target.value); setTimeout(() => caption(true), 150); });
-  const scales = $('scales');                    // major, Lydian, Dorian, minor: the same flake in another light
-  for (let i = 0; i < 4; i++) {
-    const l = document.createElement('label');
-    l.innerHTML = `<input type="radio" name="scale" value="${i}"><span>${['Major', 'Lydian', 'Dorian', 'Minor'][i]}</span>`;
-    scales.appendChild(l);
-  }
-  scales.addEventListener('change', (e) => { knobSet(PG.SONG, 1, +e.target.value); setTimeout(() => caption(true), 150); });
-
-  const MOVES = [
-    ['Permafrost', 'freeze the rooms (toggle)', true], ['Thaw', 'everything droops and darkens'],
-    ['Icefall', 'icicles tumble'], ['Avalanche', 'a rush down, once'],
-    ['Whiteout', 'a gust of wind'], ['Hush', 'the drums step out']];
-  const moves = $('moves');
-  MOVES.forEach(([name, what, toggle], i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = `<b>${name}</b><small>${what}</small>`;
-    const down = () => { if (toggle) { ex.wasm_perf(i, 1); ex.wasm_perf(i, 0); return; } ex.wasm_perf(i, 1); b.setAttribute('aria-pressed', 'true'); };
-    const up = () => { if (toggle) return; ex.wasm_perf(i, 0); b.setAttribute('aria-pressed', 'false'); };
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(); });
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
-    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
-    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
-    if (toggle) b.dataset.freeze = '1';
-    moves.appendChild(b);
-  });
-
-  const PEDAL_NOTES = {
-    'RIME': 'frost on every attack', 'HEXAD': 'an octave and a fifth above, glittering', 'KOCH': 'echoes at a third and a ninth of the beat',
-    'LAKE': 'the twang of a frozen lake', 'SNOW': 'a soft, muffled room', 'CAVE': 'a long ice cave, dripping',
-    'WIND': 'wind across the field', 'DECAY': 'how long the rooms ring'};
+  /* ------------------------------------------------------------------ sliders */
   const sliders = [];
-  function slider(parent, pg, k, note) {
-    const lbl = cstr(ex.wasm_knob_label(pg, k)), kind = ex.wasm_knob_kind(pg, k);
-    if (!lbl || kind === 13) return;
+  function slider(parent, pg, k, note, name) {
+    const lbl = name || cstr(ex.wasm_knob_label(pg, k)), kind = ex.wasm_knob_kind(pg, k);
+    if (!lbl) return;
     const id = `k${pg}-${k}`, d = document.createElement('div');
     d.className = 'sl';
-    const max = ex.wasm_knob_max(pg, k), min = kind === 4 ? 39 : 0;
-    d.innerHTML = `<label for="${id}"><span>${lbl[0] + lbl.slice(1).toLowerCase()}</span><output id="${id}o"></output></label>` +
+    const max = ex.wasm_knob_max(pg, k), min = kind === 4 ? 39 : 0;   // (BPM: 39 is AUTO)
+    d.innerHTML = `<label for="${id}"><span>${title(lbl)}</span><output id="${id}o"></output></label>` +
       `<input type="range" id="${id}" min="${min}" max="${max}" step="1">` + (note ? `<small>${note}</small>` : '');
     parent.appendChild(d);
     const inp = d.querySelector('input'), out = d.querySelector('output');
     const show = () => { const t = knobText(pg, k); out.textContent = t; inp.setAttribute('aria-valuetext', t); };
-    inp.addEventListener('input', () => { knobSet(pg, k, +inp.value); show(); if (pg === PG.HOME) drawPad(); });
+    inp.addEventListener('input', () => { knobSet(pg, k, +inp.value); show(); });
     sliders.push({ inp, pg, k, show, kind });
-  }
-  // the sound, grouped and named as on the FM-1's pages (the button that opens each page in brackets)
-  const SOUND_GROUPS = [
-    [PG.W1, 'Weather I (FX)', [0, 1, 2, 3]], [PG.W2, 'Weather II (FX ×2)', [0, 1, 2, 3]],
-    [PG.SHIM, 'Shimmer (LFO)', [0, 1, 2, 3]], [PG.MIX, 'Mix (SEQ ×2)', [0, 1, 2, 3]],
-    [PG.DRUMS, 'Drums (SEQ ×3)', [0, 1]], [PG.HOME, 'Flake (HOME)', [2, 3]],
-  ];
-  const SOUND_NOTES = { [`${PG.HOME}-2`]: 'how fast the flake grows, and how bright' };
-  function buildPedals() {
-    const pedals = $('pedals');
-    for (const [pg, name, ks] of SOUND_GROUPS) {
-      const g = document.createElement('div'); g.className = 'group';
-      g.innerHTML = `<h3>${name}</h3>`;
-      const box = document.createElement('div'); box.className = 'sliders'; g.appendChild(box);
-      for (const k of ks) slider(box, pg, k, SOUND_NOTES[`${pg}-${k}`] || PEDAL_NOTES[cstr(ex.wasm_knob_label(pg, k))]);
-      pedals.appendChild(g);
-    }
   }
   function syncSliders() {
     for (const s of sliders) {
@@ -304,15 +161,119 @@ registerProcessor('snow67-out', SnowOut);`;
       s.show();
     }
   }
+  const NOTES = {
+    [`${PG.VOICE}-0`]: 'the shape of the valve\'s wave, round to sharp', [`${PG.VOICE}-1`]: 'an octave below, under the tone',
+    [`${PG.VOICE}-2`]: 'two octaves below', [`${PG.VOICE}-3`]: 'a tube never sits quite still',
+    [`${PG.TOUCH}-1`]: 'the percussion wire: the note dies away while held (banjo, mandolin)', [`${PG.TOUCH}-3`]: 'slide from note to note',
+    [`${PG.VIB}-0`]: 'the hand vibrato: it starts after a moment, as a player\'s hand does', [`${PG.VIB}-2`]: 'the later models\' steady machine vibrato',
+    [`${PG.CAB}-2`]: 'louder is warmer', [`${PG.CAB}-3`]: 'the small cabinet speaker',
+    [`${PG.TABS}-0`]: 'the BRIGHT tab\'s edge, and the whole tone\'s', [`${PG.TABS}-1`]: 'the wooden box\'s warmth', [`${PG.TABS}-2`]: 'breath in the tone',
+    [`${PG.TABS}-3`]: 'a vowel that opens as you press', [`${PG.PLAY}-1`]: 'how much a fresh note swells in by itself',
+    [`${PG.REPEAT}-0`]: 'a held note strums again and again (mandolin)', [`${PG.GLOBAL}-1`]: 'how the sprung key wobbles: loose to tight',
+    [`${PG.GLOBAL}-0`]: 'the MIDI channel Valvette listens on and plays on',
+  };
+  function buildSound() {
+    const GROUPS = [
+      [PG.VOICE, 'Voice (EDIT)', [0, 1, 2, 3]], [PG.TABS, 'Tone (HOME twice)', [0, 1, 2, 3]],
+      [PG.TOUCH, 'Touch (ENV)', [0, 1, 2, 3]], [PG.VIB, 'Vibrato (LFO)', [0, 1, 2, 3]],
+      [PG.CAB, 'Cabinet (FX)', [0, 1, 2, 3]], [PG.PLAY, 'Press (HOME)', [1]],
+      [PG.REPEAT, 'Repeat (ARP)', [0, 1]], [PG.GLOBAL, 'Global (GLO)', [0, 1]],
+    ];
+    const box = $('sound');
+    for (const [pg, name, ks] of GROUPS) {
+      const g = document.createElement('div'); g.className = 'group';
+      g.innerHTML = `<h3>${name}</h3>`;
+      const s = document.createElement('div'); s.className = 'sliders'; g.appendChild(s);
+      for (const k of ks) slider(s, pg, k, NOTES[`${pg}-${k}`]);
+      box.appendChild(g);
+    }
+    slider($('band'), PG.BAND, 1, 'AUTO: the tune\'s own key');
+    slider($('band'), PG.BAND, 2, 'AUTO: the tune\'s own tempo');
+    slider($('band'), PG.BAND, 3, 'TUNE: Valvette plays the tune. SOLO: the band plays and you play the tune. CALL: Valvette plays two bars, you answer with two.');
+    for (let k = 0; k < 4; k++) slider($('mix'), PG.MIX, k);
+    slider($('mix'), PG.PLAY, 3);
+  }
 
-  /* ------------------------------------------------------------------ keyboard (F3..G5, 27 keys) */
+  /* ------------------------------------------------------------------ models, presets, styles */
+  function buildChoices() {
+    const models = $('models');
+    for (let m = 0; m < 6; m++) {
+      const l = document.createElement('label');
+      l.innerHTML = `<input type="radio" name="model" value="${m}"><span>${title(text(4, m))}</span>`;
+      models.appendChild(l);
+    }
+    models.addEventListener('change', (e) => { ex.wasm_select_preset(+e.target.value * 4 + (get(11) % 4)); afterPreset(); });
+    const ps = $('preset');
+    for (let m = 0; m < 6; m++) {
+      const og = document.createElement('optgroup'); og.label = title(text(4, m));
+      for (let i = m * 4; i < m * 4 + 4; i++) og.appendChild(new Option(title(text(8, i)), String(i)));
+      ps.appendChild(og);
+    }
+    ps.addEventListener('change', () => { ex.wasm_select_preset(+ps.value); afterPreset(); });
+    const styles = $('styles');
+    for (let s = 0; s < 6; s++) {
+      const l = document.createElement('label');
+      l.innerHTML = `<input type="radio" name="style" value="${s}"><span>${title(text(1, s))}</span>`;
+      styles.appendChild(l);
+    }
+    styles.addEventListener('change', (e) => { knobSet(PG.BAND, 0, +e.target.value); setTimeout(() => facts(true), 150); });
+    $('next').addEventListener('change', (e) => knobSet(PG.GLOBAL, 3, e.target.checked ? 1 : 0));
+    $('autoplay').addEventListener('change', (e) => knobSet(PG.GLOBAL, 2, e.target.checked ? 0 : 1));   // START: PLAY or QUIET
+    const kn = $('knee');
+    kn.addEventListener('input', () => { ex.wasm_knee(+kn.value); kn.setAttribute('aria-valuetext', `${Math.round(+kn.value * 100 / 127)} percent`); });
+  }
+  function afterPreset() { syncSliders(); syncTabs(); facts(true); buildKeys(); }
+
+  /* ------------------------------------------------------------------ tabs and moves */
+  const tabEls = [];
+  function buildTabs() {
+    const box = $('tabs');
+    for (let t = 0; t < get(30); t++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tab'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `<span class="rk" aria-hidden="true"></span><span>${title(text(3, t))}</span>`;
+      b.addEventListener('click', () => { ensureAudio(); ex.wasm_toggle_tab(t); syncTabs(); setTimeout(() => { const tt = text(11); if (/SIX|6/.test(tt)) announce('Six tabs are already down: lift one first.'); }, 30); });
+      box.appendChild(b); tabEls.push(b);
+    }
+  }
+  function syncTabs() {
+    const m = get(8); let n = 0;
+    tabEls.forEach((b, t) => { const on = !!(m >> t & 1); if (on) n++; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    $('tabs-count').textContent = `${n} of 6 down`;
+  }
+  const MOVES = [
+    ['Swell', 'the knee, all the way'], ['Shake', 'a wide, fast vibrato'], ['Fall', 'the note falls away'],
+    ['Scoop', 'every note slides up into place (toggle)', true], ['Echoes', 'the echo keeps going'], ['Hush', 'the band steps back']];
+  const moveEls = [];
+  function buildMoves() {
+    const box = $('moves');
+    MOVES.forEach(([name, what, toggle], i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `<b>${name}</b><small>${what}</small>`;
+      const down = () => { ensureAudio(); if (toggle) { ex.wasm_perf(i, 1); ex.wasm_perf(i, 0); return; } ex.wasm_perf(i, 1); b.setAttribute('aria-pressed', 'true'); };
+      const up = () => { if (toggle) return; ex.wasm_perf(i, 0); b.setAttribute('aria-pressed', 'false'); };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(); });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
+      b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
+      b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
+      if (toggle) b.dataset.toggle = '1';
+      box.appendChild(b); moveEls.push(b);
+    });
+    $('btn-wobble').addEventListener('click', () => { ensureAudio(); ex.wasm_wobble_kick(3); });
+  }
+
+  /* ------------------------------------------------------------------ the keyboard: press into it, push it sideways */
   const kbd = $('kbd'), keyEls = [];
   const BLACK = [1, 3, 6, 8, 10];                  // semitones above F: F# G# A# C# D#
-  let held = 0;
   const portrait = matchMedia('(orientation: portrait)');
-  function buildKeys() {                         // portrait: C4 to C5, 13 wide keys; landscape: all 27
+  let quarter = false, oct = 0;
+  // a key's pitch in quarter tones (MIDI x 2); the quarter-tone model steps a quarter tone a key, C4 stays C4
+  const keyQ = (k) => (quarter ? 120 + (k - 7) : (53 + k) * 2) + oct * 24;
+  function buildKeys() {                         // portrait: C4 to C5, 13 wide keys; landscape: F3 to F5, 25
+    quarter = !!get(23);
     kbd.textContent = ''; keyEls.length = 0;
-    const lo = portrait.matches ? 7 : 0, hi = portrait.matches ? 19 : 26, whites = [];
+    const lo = portrait.matches ? 7 : 0, hi = portrait.matches ? 19 : 24, whites = [];
     for (let k = lo; k <= hi; k++) if (!BLACK.includes(k % 12)) whites.push(k);
     const ww = 100 / whites.length;
     for (let k = lo, wi = 0; k <= hi; k++) {
@@ -320,54 +281,80 @@ registerProcessor('snow67-out', SnowOut);`;
       if (BLACK.includes(k % 12)) { el.className = 'b'; el.style.left = `calc(${(wi - 0.32) * ww}% + 6px)`; el.style.width = `calc(${ww * 0.64}% - 4px)`; }
       else { el.className = 'w'; el.style.left = `calc(${wi * ww}% + 6px)`; el.style.width = `calc(${ww}% - 2px)`; wi++; }
       el.dataset.k = k;
+      if (quarter) el.title = `${(k - 7) >= 0 ? '+' : '−'}${Math.abs(k - 7) / 2} steps from C4`;
       kbd.appendChild(el); keyEls[k] = el;
     }
-    kbd.setAttribute('aria-label', `Keyboard, ${portrait.matches ? 'C4 to C5' : 'F3 to G5'}. Focus it and use your computer keys.`);
+    kbd.classList.toggle('quarter', quarter);
+    kbd.setAttribute('aria-label', `Keyboard, ${portrait.matches ? 'C4 to C5' : 'F3 to F5'}${quarter ? ', in quarter tones: each key is a quarter tone above the last' : ''}. Focus it and use your computer keys.`);
   }
-  buildKeys();
-  portrait.addEventListener('change', () => { ptrKeys.clear(); kbdHeld = 0; setHeld(0); buildKeys(); });
-  function setHeld(m) { held = m; ex.wasm_set_keys(m >>> 0); keyEls.forEach((el, k) => { if (el) el.classList.toggle('on', !!(m >>> k & 1)); }); }
-  // each finger (or the mouse) holds its own key until it lifts, so chords work and no press is lost or left stuck
-  const ptrKeys = new Map();
-  const ptrHeld = () => { let m = 0; for (const k of ptrKeys.values()) m |= 1 << k; return m; };
-  let kbdHeld = 0;                                 // keys held from the computer keyboard
-  const syncKeys = () => setHeld(ptrHeld() | kbdHeld);
-  // a long press plays or holds; it never opens the browser's menu
-  document.addEventListener('contextmenu', (e) => { if (e.target.closest('button, .kbd, .knob, .fmb, #pad, #screen')) e.preventDefault(); });
+  portrait.addEventListener('change', () => { allOff(); buildKeys(); });
+
+  // the lead is one voice (as the Ondioline's): the newest finger plays, and only its hand shapes the tone
+  const fingers = new Map();                       // pointerId -> { k, q, x0, y0, h, pressed }
+  let lastFinger = null;
+  function noteOn(q) { ensureAudio(); ex.wasm_note_q(1, q); }
+  function noteOff(q) { ex.wasm_note_q(0, q); }
+  function keyLit() { keyEls.forEach((el, k) => { if (!el) return; let on = false; for (const f of fingers.values()) if (f.k === k) on = true; if (kbdKeys.has(k)) on = true; el.classList.toggle('on', on); }); }
+  function handFrom(f, x, y) {
+    const dy = f.y0 - y, dx = x - f.x0;
+    if (!f.pressed && Math.abs(dy) > 6) f.pressed = true;
+    if (f.pressed) ex.wasm_press(Math.max(0, Math.min(127, Math.round(70 + dy * 127 / Math.max(60, f.h * 0.8)))));
+    ex.wasm_wobble_hold(Math.max(-100, Math.min(100, Math.round(dx * 1.6))));
+  }
+  function letGo() { ex.wasm_press(255); ex.wasm_wobble_hold(0); }   // (the spring takes it home)
   kbd.addEventListener('pointerdown', (e) => {
     const k = +e.target.dataset.k; if (isNaN(k)) return;
-    e.preventDefault(); kbd.focus({ preventScroll: true }); ensureAudio();
+    e.preventDefault(); kbd.focus({ preventScroll: true });
     try { kbd.setPointerCapture(e.pointerId); } catch (err) { /* (an old browser: the move events still come) */ }
-    ptrKeys.set(e.pointerId, k); syncKeys();
+    const f = { k, q: keyQ(k), x0: e.clientX, y0: e.clientY, h: e.target.getBoundingClientRect().height, pressed: false };
+    fingers.set(e.pointerId, f); lastFinger = e.pointerId;
+    letGo(); noteOn(f.q); keyLit();
   });
-  kbd.addEventListener('pointermove', (e) => {
-    if (!ptrKeys.has(e.pointerId)) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.dataset ? +el.dataset.k : NaN;
-    if (!isNaN(k) && k !== ptrKeys.get(e.pointerId)) { ptrKeys.set(e.pointerId, k); syncKeys(); }
-  });
-  const ptrUp = (e) => { if (ptrKeys.delete(e.pointerId)) syncKeys(); };
+  kbd.addEventListener('pointermove', (e) => { const f = fingers.get(e.pointerId); if (f && e.pointerId === lastFinger) handFrom(f, e.clientX, e.clientY); });
+  const ptrUp = (e) => {
+    const f = fingers.get(e.pointerId); if (!f) return;
+    fingers.delete(e.pointerId); noteOff(f.q);
+    if (e.pointerId === lastFinger) { letGo(); lastFinger = fingers.size ? [...fingers.keys()].pop() : null; }
+    keyLit();
+  };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) kbd.addEventListener(ev, ptrUp);
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest('button, .kbd, .knob, #screen')) e.preventDefault(); });
+  // the computer keys: A..K play, the arrows press and bend while a key is down
   const KEYMAP = { a: 7, w: 8, s: 9, e: 10, d: 11, f: 12, t: 13, g: 14, y: 15, h: 16, u: 17, j: 18, k: 19, o: 20, l: 21, p: 22, ';': 23 };
+  const kbdKeys = new Map(); let kPress = 70, kBend = 0;
   kbd.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'z' || key === 'x') { e.preventDefault(); if (!e.repeat) ex.wasm_tap_btn(key === 'z' ? BTN.OCT_DOWN : BTN.OCT_UP); return; }
+    if (key === 'z' || key === 'x') { e.preventDefault(); if (!e.repeat) { oct = Math.max(-2, Math.min(2, oct + (key === 'z' ? -1 : 1))); announce(oct ? `Octave ${oct > 0 ? '+' : ''}${oct}` : 'Octave 0'); } return; }
+    const arrow = { ArrowUp: [8, 0], ArrowDown: [-8, 0], ArrowLeft: [0, -20], ArrowRight: [0, 20] }[e.key];
+    if (arrow) {
+      if (!kbdKeys.size) return;
+      e.preventDefault();
+      kPress = Math.max(0, Math.min(127, kPress + arrow[0])); kBend = Math.max(-100, Math.min(100, kBend + arrow[1]));
+      if (arrow[0]) ex.wasm_press(kPress); if (arrow[1]) ex.wasm_wobble_hold(kBend);
+      return;
+    }
     const k = KEYMAP[key];
     if (k === undefined) return;
     e.preventDefault();
-    if (!e.repeat) { ensureAudio(); kbdHeld |= 1 << k; syncKeys(); }
+    if (e.repeat || kbdKeys.has(k)) return;
+    const q = keyQ(k); kbdKeys.set(k, q); kPress = 70; kBend = 0; letGo(); noteOn(q); keyLit();
   });
-  kbd.addEventListener('keyup', (e) => { const k = KEYMAP[e.key.toLowerCase()]; if (k !== undefined) { kbdHeld &= ~(1 << k); syncKeys(); } });
-  kbd.addEventListener('blur', () => { kbdHeld = 0; syncKeys(); });   // (a finger still down keeps its key)
+  kbd.addEventListener('keyup', (e) => {
+    const k = KEYMAP[e.key.toLowerCase()]; if (k === undefined || !kbdKeys.has(k)) return;
+    noteOff(kbdKeys.get(k)); kbdKeys.delete(k); if (!kbdKeys.size) letGo(); keyLit();
+  });
+  function allOff() { for (const f of fingers.values()) noteOff(f.q); for (const q of kbdKeys.values()) noteOff(q); fingers.clear(); kbdKeys.clear(); letGo(); keyLit(); }
+  kbd.addEventListener('blur', () => { for (const q of kbdKeys.values()) noteOff(q); kbdKeys.clear(); if (!fingers.size) letGo(); keyLit(); });
 
   /* ------------------------------------------------------------------ the FM-1's own controls */
   const FM_BTN = [['OCT−', 0], ['OCT+', 1], ['HOME', 8], ['FX', 2], ['EDIT', 6], ['ENV', 4], ['LFO', 5], ['SEQ', 11],
     ['ARP', 10], ['GLO', 7], ['SEL', 3], ['REC', 13], ['SAVE', 9], ['PLAY', 12]];
   const ENC = { SELECT: 0, ALGORITHM: 1, KNOB1: 2, PRESETS: 6 };
   const knobEls = [];
-  function knobWidget(parent, enc, name, enc_kind) {
+  function knobWidget(parent, enc, name, isEnc) {
     const d = document.createElement('div');
-    d.className = 'knob' + (enc_kind ? ' enc' : '');
+    d.className = 'knob' + (isEnc ? ' enc' : '');
     d.innerHTML = `<div class="name"></div><div class="dial" role="slider" tabindex="0"></div><div class="val"></div>` +
       `<div class="pm"><button type="button" aria-label="turn left">−</button><button type="button" aria-label="turn right">+</button></div>`;
     parent.appendChild(d);
@@ -383,15 +370,13 @@ registerProcessor('snow67-out', SnowOut);`;
     dial.addEventListener('pointerdown', (e) => { dial.setPointerCapture(e.pointerId); y0 = e.clientY; });
     dial.addEventListener('pointermove', (e) => { if (y0 === null) return; const n = Math.trunc((y0 - e.clientY) / 8); if (n) { turn(n); y0 -= n * 8; } });
     dial.addEventListener('pointerup', () => { y0 = null; });
-    knobEls.push({ d, dial, enc, name, enc_kind, angle: 0 });
+    knobEls.push({ d, dial, enc, name, isEnc });
   }
   function buildFm() {
-    const kn = $('knobs');
-    for (let k = 0; k < 4; k++) knobWidget(kn, ENC.KNOB1 + k, null, false);
-    const en = $('encs');
-    knobWidget(en, ENC.SELECT, 'FORM', true);
-    knobWidget(en, ENC.ALGORITHM, 'VOICE', true);
-    knobWidget(en, ENC.PRESETS, 'PRESET', true);
+    for (let k = 0; k < 4; k++) knobWidget($('knobs'), ENC.KNOB1 + k, null, false);
+    knobWidget($('encs'), ENC.SELECT, 'MODEL', true);
+    knobWidget($('encs'), ENC.ALGORITHM, 'WOBBLE', true);
+    knobWidget($('encs'), ENC.PRESETS, 'PRESET', true);
     const fb = $('fmbtns');
     for (const [lbl, id] of FM_BTN) {
       const b = document.createElement('button');
@@ -410,20 +395,18 @@ registerProcessor('snow67-out', SnowOut);`;
     const pg = get(9);
     for (const k of knobEls) {
       let name = k.name, val = '', ang = 0;
-      if (!k.enc_kind) {
+      if (!k.isEnc) {
         const i = k.enc - ENC.KNOB1;
         name = cstr(ex.wasm_knob_label(pg, i)) || '—';
         val = knobText(pg, i);
         const max = ex.wasm_knob_max(pg, i) || 1;
         ang = -135 + 270 * Math.min(1, knob(pg, i) / max);
-      } else if (k.enc === ENC.SELECT && (pg === PG.CODE || pg === PG.GALLERY)) {   // the place / the slot, as knob 1
-        name = cstr(ex.wasm_knob_label(pg, 0)); val = knobText(pg, 0);
-        ang = pg === PG.CODE ? -135 + 45 * (parseInt(val, 10) - 1) : -135 + 270 * knob(pg, 0) / 7;
-      } else if (k.enc === ENC.ALGORITHM && pg === PG.CODE) {                          // the character, as knob 2
-        name = cstr(ex.wasm_knob_label(pg, 1)); val = knobText(pg, 1); ang = 0;
-      } else if (k.enc === ENC.SELECT) { val = text(1, get(10)); ang = -135 + 54 * get(10); }
-      else if (k.enc === ENC.ALGORITHM) { const h = knob(PG.VOICE, 0); val = text(3, h); ang = -135 + 45 * h; }
-      else { val = text(8, get(11)); ang = -135 + 24.5 * get(11); }
+      } else if (k.enc === ENC.SELECT && pg === PG.CODE) { name = 'PLACE'; val = ''; }
+      else if (k.enc === ENC.ALGORITHM && pg === PG.CODE) { name = 'CHARACTER'; val = ''; }
+      else if (k.enc === ENC.SELECT && pg === PG.BOOK) { name = 'SLOT'; val = knobText(pg, 0); ang = -135 + 270 * knob(pg, 0) / 7; }
+      else if (k.enc === ENC.SELECT) { val = text(4, get(10)); ang = -135 + 54 * get(10); }
+      else if (k.enc === ENC.ALGORITHM) { val = 'flick'; }
+      else { val = text(8, get(11)); ang = -135 + 270 * get(11) / 23; }
       if (k.d.dataset.v !== name + val) {
         k.d.dataset.v = name + val;
         k.d.querySelector('.name').textContent = name;
@@ -436,104 +419,78 @@ registerProcessor('snow67-out', SnowOut);`;
     }
   }
 
-  /* ------------------------------------------------------------------ gallery */
-  const gal = $('gallery');
-  function thumbFor(code) {
-    if (!code || thumbs[code] || get(6) || curCode() !== code) return;
-    const c = document.createElement('canvas'); c.width = c.height = 160;
-    drawFlake(c.getContext('2d'), 160);
-    thumbs[code] = c.toDataURL('image/png');
-    try { localStorage.setItem(THUMB_KEY, JSON.stringify(thumbs)); } catch (e) { /* full */ }
-  }
-  function announce(t) { const r = $('sr'); r.textContent = ''; setTimeout(() => { r.textContent = t; }, 50); }
-  let galUndo = null, lastGal = '';                              // { slot, code, timer }: the flake just emptied, for a few seconds
-  function drawGallery() {
-    gal.textContent = '';
+  /* ------------------------------------------------------------------ the songbook */
+  const book = $('book');
+  let bookUndo = null, lastBook = '';
+  function drawBook() {
+    book.textContent = '';
     for (let i = 0; i < get(26); i++) {
       const code = ex.wasm_code(1 + i), li = document.createElement('li');
       const ct = code ? codeText(code) : '';
-      const undo = !code && galUndo && galUndo.slot === i;
+      const undo = !code && bookUndo && bookUndo.slot === i;
       li.innerHTML = undo
-        ? `<span class="small">Flake ${i + 1} (${codeText(galUndo.code)}) emptied</span><div class="btns"><button type="button" data-a="undo" aria-label="Undo: put ${codeText(galUndo.code)} back in slot ${i + 1}">Undo</button>` +
-          `<button type="button" data-a="keep" aria-label="Keep the current flake in slot ${i + 1}">Keep here</button></div>`
+        ? `<span class="small">Tune ${i + 1} (${codeText(bookUndo.code)}) taken out</span><div class="btns"><button type="button" data-a="undo" aria-label="Undo: put ${codeText(bookUndo.code)} back in slot ${i + 1}">Undo</button>` +
+          `<button type="button" data-a="keep" aria-label="Keep the current tune in slot ${i + 1}">Keep here</button></div>`
         : code
-        ? `<img alt="" src="${thumbs[code] || 'icons/icon.svg'}" width="120" height="120" style="width:100%;height:auto;border-radius:50%"><span class="code">${ct}</span>` +
-          `<span class="small">${text(1, (code % 4294967296) >>> 29)}</span><div class="btns"><button type="button" data-a="grow" aria-label="Grow flake ${i + 1}, ${ct}">Grow</button>` +
-          `<button type="button" data-a="keep" aria-label="Replace flake ${i + 1} with the current flake">Keep here</button>` +
-          `<button type="button" data-a="empty" aria-label="Empty slot ${i + 1} (${ct})">Empty</button></div>`
-        : `<span class="small">Slot ${i + 1} is empty</span><div class="btns"><button type="button" data-a="keep" aria-label="Keep the current flake in slot ${i + 1}">Keep here</button></div>`;
+        ? `<span class="code">${ct}</span><span class="small">${title(text(1, ex.wasm_code_style(code)))}</span><div class="btns">` +
+          `<button type="button" data-a="play" aria-label="Play tune ${i + 1}, ${ct}">Play</button>` +
+          `<button type="button" data-a="keep" aria-label="Replace tune ${i + 1} with the current tune">Keep here</button>` +
+          `<button type="button" data-a="empty" aria-label="Take tune ${i + 1} (${ct}) out">Take out</button></div>`
+        : `<span class="small">Slot ${i + 1} is empty</span><div class="btns"><button type="button" data-a="keep" aria-label="Keep the current tune in slot ${i + 1}">Keep here</button></div>`;
       li.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-        const focusAfter = (a) => { const n = gal.children[i] && gal.children[i].querySelector(`button[data-a="${a}"]`); if (n) n.focus(); };
-        if (b.dataset.a === 'grow') { ensureAudio(); ex.wasm_load_code(code, 1); }
+        const focusAfter = (a) => { const n = book.children[i] && book.children[i].querySelector(`button[data-a="${a}"]`); if (n) n.focus(); };
+        if (b.dataset.a === 'play') { ensureAudio(); loadCode(code, 1); }
         else if (b.dataset.a === 'empty') {
-          if (galUndo) clearTimeout(galUndo.timer);
-          galUndo = { slot: i, code, timer: setTimeout(() => { galUndo = null; drawGallery(); }, 8000) };
-          ex.wasm_gallery_set(i, 0); drawGallery(); storeSave(); focusAfter('undo');
-          announce(`Flake ${i + 1} emptied. Undo is there for a few seconds.`);
+          if (bookUndo) clearTimeout(bookUndo.timer);
+          bookUndo = { slot: i, code, timer: setTimeout(() => { bookUndo = null; drawBook(); }, 8000) };
+          ex.wasm_book_set(i, 0); drawBook(); storeSave(); focusAfter('undo');
+          announce(`Tune ${i + 1} taken out. Undo is there for a few seconds.`);
         } else if (b.dataset.a === 'undo') {
-          clearTimeout(galUndo.timer);
-          ex.wasm_gallery_set(i, galUndo.code); galUndo = null; drawGallery(); storeSave(); focusAfter('grow');
-          announce(`Flake ${i + 1} is back.`);
+          clearTimeout(bookUndo.timer);
+          ex.wasm_book_set(i, bookUndo.code); bookUndo = null; drawBook(); storeSave(); focusAfter('play');
+          announce(`Tune ${i + 1} is back.`);
         } else {
-          if (galUndo && galUndo.slot === i) { clearTimeout(galUndo.timer); galUndo = null; }
-          thumbFor(curCode()); ex.wasm_gallery_keep(i); drawGallery(); storeSave();
+          if (bookUndo && bookUndo.slot === i) { clearTimeout(bookUndo.timer); bookUndo = null; }
+          ex.wasm_book_keep(i); drawBook(); storeSave(); announce(`Kept in slot ${i + 1}.`);
         }
       }));
-      gal.appendChild(li);
+      book.appendChild(li);
     }
-    lastGal = ''; for (let i = 0; i < get(26); i++) lastGal += ex.wasm_code(1 + i) + ',';
+    lastBook = bookSig();
   }
+  const bookSig = () => { let s = ''; for (let i = 0; i < get(26); i++) s += ex.wasm_code(1 + i) + ','; return s; };
 
-  /* ------------------------------------------------------------------ deep controls */
-  const DEEP_NAMES = { [PG.SONG]: 'Song (SEQ)', [PG.VOICE]: 'Voice (EDIT)', [PG.ENV]: 'Envelope (ENV)', [PG.ARP]: 'Drift arp (ARP)', [PG.GLOBAL]: 'Global (GLO)' };
-  function buildDeep() {
-    const deep = $('deep');
-    for (const pg of [PG.SONG, PG.VOICE, PG.ENV, PG.ARP, PG.GLOBAL]) {
-      const h = document.createElement('h3'); h.textContent = DEEP_NAMES[pg]; deep.appendChild(h);
-      const box = document.createElement('div'); box.className = 'sliders'; deep.appendChild(box);
-      for (let k = 0; k < 4; k++) {
-        if (pg === PG.SONG && k <= 1) continue;     // the form and scale have their own chips
-        if (pg === PG.GLOBAL && k >= 1) continue;   // evolve, motion and start are checkboxes
-        slider(box, pg, k);
-      }
-    }
-  }
-
-  /* ------------------------------------------------------------------ status, caption, screen */
-  let lastCap = '', lastArm = -2, lastPlaying = -1, lastGrowing = -1, lastCode = -1;
+  /* ------------------------------------------------------------------ facts, caption, screen */
+  let lastCap = '', lastFacts = '';
   function caption(force) {
-    const playing = get(0), growing = get(6);
-    let s;
-    if (growing) s = 'A flake is growing…';
-    else s = text(10);
+    const t = text(11), s = t ? title(t) : text(10);
     if (force || s !== lastCap) { $('caption').textContent = s; lastCap = s; }
   }
-  function facts() {
-    const code = curCode();
-    $('f-form').textContent = text(1, get(27));
-    $('f-key').textContent = `${text(5, get(12))} ${text(6, get(13)).toLowerCase()}`;
+  function facts(force) {
+    const code = curCode(), playing = get(0), bar = get(6), sec = get(17), ch = get(32);
+    const where = playing && bar ? `${title(text(2, sec))}, bar ${bar} of ${get(7)}` : 'stopped';
+    const sig = [code, playing, bar, ch, get(10), get(11), get(14), get(12), get(13), get(4)].join(',');
+    if (!force && sig === lastFacts) return;
+    lastFacts = sig;
+    $('f-style').textContent = title(text(1, get(14)));
+    $('f-key').textContent = `${text(5, get(12))} ${get(13) ? 'minor' : 'major'}`;
     $('f-bpm').textContent = `${get(4)} bpm`;
-    $('f-habit').textContent = text(4, get(24)).toLowerCase();
-    $('f-ice').textContent = `${get(14)} %`;
-    const playing = get(0), st = get(1), spsec = get(3) * 16, arm = Math.min(5, Math.floor(st / Math.max(1, spsec)));
-    $('f-arm').textContent = playing ? `${arm + 1} of 6, ${text(2, arm).toLowerCase()}` : '-';
+    $('f-where').textContent = where;
+    $('f-chord').textContent = playing && ch !== 255 ? text(7, ch) : '-';
     if (document.activeElement !== $('code') && code) $('code').value = codeText(code);
     const pb = $('btn-play');
     pb.textContent = playing ? 'Stop' : 'Play';
     pb.setAttribute('aria-pressed', playing ? 'true' : 'false');
-    forms.querySelectorAll('input').forEach((r) => { r.checked = +r.value === get(10); });
-    forms.querySelectorAll('span').forEach((sp, i) => { sp.textContent = text(1, i).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()); });
+    $('models').querySelectorAll('input').forEach((r) => { r.checked = +r.value === get(10); });
+    $('styles').querySelectorAll('input').forEach((r) => { r.checked = +r.value === knob(PG.BAND, 0); });
     $('preset').value = String(get(11));
-    $('habit').value = String(knob(PG.VOICE, 0));
-    $('evolve').checked = !!knob(PG.GLOBAL, 1);
-    $('motion').checked = !!knob(PG.GLOBAL, 2);
-    $('autoplay').checked = !knob(PG.GLOBAL, 3);
-    scales.querySelectorAll('input').forEach((r) => { r.checked = +r.value === knob(PG.SONG, 1); });
-    const fz = moves.querySelector('[data-freeze]');
-    fz.setAttribute('aria-pressed', get(20) ? 'true' : 'false');
-    scr.setAttribute('aria-label', get(6) ? 'The FM-1 screen: a snow crystal, growing' :
-      `The FM-1 screen: a ${text(4, get(24)).toLowerCase()} snow crystal, ${get(14)} percent ice, flake code ${codeText(code)}`);
-    if (playing !== lastPlaying || arm !== lastArm) { lastPlaying = playing; lastArm = arm; caption(true); }
+    $('next').checked = !!knob(PG.GLOBAL, 3);
+    $('autoplay').checked = !knob(PG.GLOBAL, 2);
+    if (document.activeElement !== $('knee')) { $('knee').value = knob(PG.PLAY, 0); $('knee').setAttribute('aria-valuetext', `${knobText(PG.PLAY, 0)} percent`); }
+    const sc = moveEls[3]; if (sc) sc.setAttribute('aria-pressed', get(20) ? 'true' : 'false');
+    if (!!get(23) !== quarter) buildKeys();
+    $('screen').setAttribute('aria-label', `The FM-1 screen: ${title(text(4, get(10)))}, ${title(text(8, get(11)))}. ${playing ? `${title(text(1, get(14)))}, ${where}.` : 'The band is stopped.'} Tune code ${codeText(code)}.`);
+    caption(true);
   }
   const scr = $('screen'), sx = scr.getContext('2d'), simg = sx.createImageData(240, 240);
   function drawScreen() {
@@ -541,82 +498,70 @@ registerProcessor('snow67-out', SnowOut);`;
     sx.putImageData(simg, 0, 0);
   }
 
-  /* ------------------------------------------------------------------ wiring */
-  let started = false;
-  async function ensureAudio() {
-    if (started && ctx && ctx.state === 'running') return;
-    started = true;
-    await startAudio();
-    $('start-card').classList.add('done');
+  /* ------------------------------------------------------------------ recording */
+  function wavFile(parts) {
+    const n = parts.reduce((a, p) => a + p.length, 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    let o = 44; for (const p of parts) for (let i = 0; i < p.length; i++, o += 2) v.setInt16(o, Math.round(p[i] * vol), true);
+    return new Blob([buf], { type: 'audio/wav' });
   }
+  async function mp3File(parts, progress) {   // in slices, so the sound keeps playing while it encodes
+    const enc = new window.lamejs.Mp3Encoder(2, SR, 192), out = [], F = 1152;
+    const n = parts.reduce((a, p) => a + p.length, 0) / 2, L = new Int16Array(n), R = new Int16Array(n);
+    let j = 0; for (const p of parts) for (let i = 0; i < p.length; i += 2, j++) { L[j] = Math.round(p[i] * vol); R[j] = Math.round(p[i + 1] * vol); }
+    for (let i = 0; i < n; i += F) {
+      const b = enc.encodeBuffer(L.subarray(i, i + F), R.subarray(i, i + F)); if (b.length) out.push(b);
+      if ((i / F) % 20 === 19) { progress(i / n); await new Promise((r) => setTimeout(r, 0)); }
+    }
+    out.push(enc.flush());
+    return new Blob(out, { type: 'audio/mpeg' });
+  }
+  async function saveFile(blob, name) {
+    if (ART) {                               // the Claude viewer saves through its own downloads (MP3 only)
+      const dl = window.claude && await window.claude.use('downloads');
+      if (!dl) throw new Error('saving is not available here');
+      await dl.save({ filename: name, data: blob });
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
+  /* ------------------------------------------------------------------ wiring */
+  // the audio takes a new tune between blocks: let it take any waiting one first, so this one is not dropped
+  function settle() { for (let i = 0; i < 64 && ex.wasm_seq_busy(); i++) renderChunk(false); }
+  function loadCode(c, play) { settle(); ex.wasm_load_code(c, play); }
   function loadFromHash() {
-    const m = /flake[=-]([0-9A-Za-z]{3}-?[0-9A-Za-z]{4})/.exec(location.hash);
+    const m = /tune[=-]([0-9A-Za-z]{3}-?[0-9A-Za-z]{4})/.exec(location.hash);
     if (!m) return false;
     const c = parseCode(m[1]);
-    if (c) { ex.wasm_load_code(c, 0); return true; }
+    if (c) { loadCode(c, 0); return true; }
     return false;
   }
   function wire() {
-    $('btn-start').addEventListener('click', async () => { await ensureAudio(); if (!get(0) && !get(6) && !get(29)) ex.wasm_play(1); $('btn-play').focus(); });
-    $('btn-play').addEventListener('click', async () => { await ensureAudio(); ex.wasm_play(get(0) ? 0 : 1); });
-    $('btn-grow').addEventListener('click', async () => { await ensureAudio(); ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 1); caption(true); });
+    $('btn-start').addEventListener('click', async () => { await ensureAudio(); settle(); if (!get(0) && !get(29)) ex.wasm_play(1); $('btn-play').focus(); });
+    $('btn-play').addEventListener('click', async () => { await ensureAudio(); settle(); ex.wasm_play(get(0) ? 0 : 1); });
+    $('btn-new').addEventListener('click', async () => { await ensureAudio(); settle(); ex.wasm_new_tune((Math.random() * 4294967295) >>> 0, 1); setTimeout(afterPreset, 120); });
     const load = async () => {
       const c = parseCode($('code').value);
-      if (!c) { $('caption').textContent = 'That is not a 6❄7 code. The 1st place is 0 to Q (the form and scale), the 2nd 0 to B (the key); codes use 0–9 and A–Z without I, L, O, U.'; return; }
-      await ensureAudio(); ex.wasm_load_code(c, 1);
+      if (!c) { $('caption').textContent = 'That is not a Valvette code. Codes have seven characters from 0–9 and A–Z (without I, L, O and U), like C42-7ABQ.'; return; }
+      await ensureAudio(); loadCode(c, 1);
     };
     $('btn-load').addEventListener('click', load);
     $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
     $('btn-share').addEventListener('click', async () => {
-      const url = `${location.origin}${location.pathname}#flake-${codeText(curCode())}`;
-      try { history.replaceState(null, '', url); } catch (e) { location.hash = `flake-${codeText(curCode())}`; }
-      try { await navigator.clipboard.writeText(url); $('caption').textContent = 'Link copied. Whoever opens it grows the same flake.'; }
+      const url = `${location.origin}${location.pathname}#tune-${codeText(curCode())}`;
+      try { history.replaceState(null, '', url); } catch (e) { location.hash = `tune-${codeText(curCode())}`; }
+      try { await navigator.clipboard.writeText(url); $('caption').textContent = 'Link copied. Whoever opens it hears the same tune.'; }
       catch (e) { $('caption').textContent = `Share this link: ${url}`; }
     });
-    const ps = $('preset');
-    for (let i = 0; i < 12; i++) ps.add(new Option(text(8, i).toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()), String(i)));
-    ps.addEventListener('change', () => { ex.wasm_select_preset(+ps.value); drawPad(); syncSliders(); });
-    const hs = $('habit');
-    for (let i = 0; i < 7; i++) hs.add(new Option(text(3, i).toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()), String(i)));
-    hs.addEventListener('change', () => knobSet(PG.VOICE, 0, +hs.value));
-    $('evolve').addEventListener('change', (e) => knobSet(PG.GLOBAL, 1, e.target.checked ? 1 : 0));
-    $('motion').addEventListener('change', (e) => knobSet(PG.GLOBAL, 2, e.target.checked ? 1 : 0));
-    $('autoplay').addEventListener('change', (e) => knobSet(PG.GLOBAL, 3, e.target.checked ? 0 : 1));   // START: PLAY or QUIET
-    /* recording: everything the studio plays (the flake, your keys, or both), saved as MP3 (default) or WAV */
     const recFmt = () => $('recfmt').value;
     const recLabel = () => `Record ${recFmt() === 'wav' ? 'a WAV' : 'an MP3'}`;
     $('recfmt').addEventListener('change', () => { if (!rec) $('btn-rec').querySelector('.lbl').textContent = recLabel(); });
-    function wavFile(parts) {
-      const n = parts.reduce((a, p) => a + p.length, 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
-      const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
-      v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
-      w(36, 'data'); v.setUint32(40, n * 2, true);
-      let o = 44; for (const p of parts) for (let i = 0; i < p.length; i++, o += 2) v.setInt16(o, Math.round(p[i] * vol), true);
-      return new Blob([buf], { type: 'audio/wav' });
-    }
-    async function mp3File(parts, progress) {   // in slices, so the sound keeps playing while it encodes
-      const enc = new window.lamejs.Mp3Encoder(2, SR, 192), out = [], F = 1152;
-      const n = parts.reduce((a, p) => a + p.length, 0) / 2, L = new Int16Array(n), R = new Int16Array(n);
-      let j = 0; for (const p of parts) for (let i = 0; i < p.length; i += 2, j++) { L[j] = Math.round(p[i] * vol); R[j] = Math.round(p[i + 1] * vol); }
-      for (let i = 0; i < n; i += F) {
-        const b = enc.encodeBuffer(L.subarray(i, i + F), R.subarray(i, i + F)); if (b.length) out.push(b);
-        if ((i / F) % 20 === 19) { progress(i / n); await new Promise((r) => setTimeout(r, 0)); }
-      }
-      out.push(enc.flush());
-      return new Blob(out, { type: 'audio/mpeg' });
-    }
-    async function saveFile(blob, name) {
-      if (window.SNOW67_ARTIFACT) {        // the Claude viewer saves through its own downloads (MP3 only)
-        const dl = window.claude && await window.claude.use('downloads');
-        if (!dl) throw new Error('saving is not available here');
-        await dl.save({ filename: name, data: blob });
-        return;
-      }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    }
     $('btn-rec').addEventListener('click', async (e) => {
       const b = e.currentTarget, lbl = b.querySelector('.lbl');
       if (b.dataset.busy) return;
@@ -626,7 +571,7 @@ registerProcessor('snow67-out', SnowOut);`;
         announce('Recording.');
         return;
       }
-      const parts = rec, fmt = recFmt(), name = `6snowflake7-${codeText(curCode())}.${fmt}`;
+      const parts = rec, fmt = recFmt(), name = `valvette-${codeText(curCode())}.${fmt}`;
       rec = null; b.setAttribute('aria-pressed', 'false'); b.classList.remove('recording');
       try {
         let blob;
@@ -642,7 +587,21 @@ registerProcessor('snow67-out', SnowOut);`;
         delete b.dataset.busy; lbl.textContent = recLabel(); $('recfmt').disabled = false;
       }
     });
-    addEventListener('hashchange', () => { if (loadFromHash()) caption(true); });
+    $('btn-midi').addEventListener('click', async () => {
+      const st = $('midi-state');
+      if (!navigator.requestMIDIAccess) { st.textContent = 'This browser has no Web MIDI.'; return; }
+      try {
+        await ensureAudio();
+        const acc = await navigator.requestMIDIAccess();
+        const hook = () => {
+          const names = [];
+          for (const inp of acc.inputs.values()) { inp.onmidimessage = (m) => { const d = m.data; if (d.length) ex.wasm_midi_in(d[0], d[1] || 0, d[2] || 0); }; names.push(inp.name); }
+          st.textContent = names.length ? `Listening to ${names.join(', ')}. Aftertouch presses, pitch bend wobbles, the mod wheel is the knee.` : 'No MIDI input found yet. Plug one in.';
+        };
+        acc.onstatechange = hook; hook();
+      } catch (err) { st.textContent = 'MIDI was not allowed.'; }
+    });
+    addEventListener('hashchange', () => { if (loadFromHash()) facts(true); });
     addEventListener('pagehide', storeSave);
   }
 
@@ -650,20 +609,11 @@ registerProcessor('snow67-out', SnowOut);`;
   let lastDraw = 0, lastSlow = 0;
   function frame(now) {
     pump();
-    const growing = get(6);
-    if (now - lastDraw > 50) { lastDraw = now; drawScreen(); updateFm(); }
-    if (growing !== lastGrowing) {   // (once grown, the new score starts a block later: describe it after that)
-      lastGrowing = growing;
-      if (growing) caption(true); else { setTimeout(() => caption(true), 150); thumbFor(curCode()); }
-    }
-    {   // the gallery changed on the FM-1's own screen (REC, knob 4 EMPTY): show it here too
-      let sig = ''; for (let i = 0; i < get(26); i++) sig += ex.wasm_code(1 + i) + ',';
-      if (sig !== lastGal) drawGallery();
-    }
-    if (curCode() !== lastCode && !growing) { lastCode = curCode(); drawGallery(); }
+    if (now - lastDraw > 50) { lastDraw = now; drawScreen(); updateFm(); facts(false); }
     if (now - lastSlow > 400) {
       lastSlow = now;
-      facts(); syncSliders();
+      syncSliders(); syncTabs(); caption(false);
+      if (bookSig() !== lastBook) drawBook();
       const pk = get(19); $('meter').firstChild.style.width = `${Math.min(100, pk / 327.67)}%`;
       storeSave();
     }
@@ -672,20 +622,18 @@ registerProcessor('snow67-out', SnowOut);`;
   setInterval(pump, 20);                           // keeps the queue fed when frames are slow
 
   async function boot() {
-    const src = window.SNOW67_WASM_B64
-      ? Uint8Array.from(atob(window.SNOW67_WASM_B64), (c) => c.charCodeAt(0))
-      : await (await fetch('6snowflake7.wasm')).arrayBuffer();
+    const src = window.VALVETTE_WASM_B64
+      ? Uint8Array.from(atob(window.VALVETTE_WASM_B64), (c) => c.charCodeAt(0))
+      : await (await fetch('valvette.wasm')).arrayBuffer();
     const { instance } = await WebAssembly.instantiate(src, {});
     ex = instance.exports;
     ex.wasm_init();
     storeLoad();
-    let fresh = true; try { fresh = !localStorage.getItem(STORE_KEY); } catch (e) { /* no storage */ }
-    if (reduceMotion && fresh) knobSet(PG.GLOBAL, 2, 0);
-    if (!loadFromHash()) ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 0);   // a surprise flake each visit
-    buildGeo(); padBackground(); drawPad();
-    buildPedals(); buildDeep(); buildFm(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
+    if (!loadFromHash()) ex.wasm_new_tune((Math.random() * 4294967295) >>> 0, 0);   // a new tune each visit
+    buildChoices(); buildSound(); buildTabs(); buildMoves(); buildKeys(); buildFm(); wire(); drawBook();
+    syncSliders(); syncTabs(); facts(true);
     requestAnimationFrame(frame);
-    if (window.SNOW67_ARTIFACT) {   // here only MP3 can be saved, and only where the viewer allows it
+    if (ART) {   // here only MP3 can be saved, and only where the viewer allows it
       $('recfmt').value = 'mp3'; $('recfmt').hidden = true; $('btn-rec').hidden = true;
       if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { if (d) $('btn-rec').hidden = false; }).catch(() => {});
     } else if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

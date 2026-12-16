@@ -1,47 +1,70 @@
-# 6❄7 v0.2 beta cheat sheet
+# Valvette v0.1 beta cheat sheet
 
-Beta: tested on an FM-1 with the original flash chip, designed for both chips.
+A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not yet tested on an FM-1.
 
-| Do | How |
+## Play
+
+| Do | To |
 | --- | --- |
-| Play / stop | PLAY |
-| New flake | hold OCT+ |
-| Weather | HOME, HOME (Habit Pad): knob 1 TEMP, knob 2 HUMID |
-| Form / lead voice / preset | SELECT / ALGORITHM / PRESETS encoders (on GALLERY, SELECT = slot) |
-| Keep a flake | REC (see them: SEQ ×4) |
-| Empty a slot | GALLERY: knob 4, four clicks clockwise |
-| Type a code | SEQ ×5 (CODE): knob 1 / SELECT = place, knob 2 / ALGORITHM = character, C–B = key, PLAY grows |
-| Save | SAVE |
-| Battery | top bar, right: 3 bars; amber = nearly empty; blue = on USB power |
-| Lab note | tap SEL (twice: the sound's CPU load) |
-| Record the FM-1 | USB cable to a computer; record the input "6snowflake7 FM-1" (Audacity, QuickTime) |
-| Record in the studio | red-dot button beside Play and Grow; MP3 or WAV |
+| PLAY | start or stop the band |
+| keys | play the lead (one voice: the last key wins) |
+| ALGORITHM | wobble: flick the sprung key |
+| SEL + PRESETS | the knee (volume lever) |
+| PRESETS | the next preset (24) |
+| SELECT | the next model (6) |
+| hold OCT+ | a new tune, a new style, a new sound |
+| OCT− / OCT+ (tap) | the octave |
+| REC | keep this tune in the songbook |
+| SAVE | save settings and the songbook |
+| SEL (tap) | what is playing; tap twice: processor load |
 
-| Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
-| --- | --- | --- | --- | --- |
-| FLAKE, HABIT PAD (HOME) | TEMP | HUMID | GROW | VOLUME |
-| WEATHER I (FX) | RIME | HEXAD | KOCH | LAKE |
-| WEATHER II (FX ×2) | SNOW | CAVE | WIND | DECAY |
-| VOICE (EDIT) | LEAD | PAD | SPARK | BASS |
-| ENVELOPE (ENV) | ATK | DEC | SUS | REL |
-| SHIMMER (LFO) | VIB | RATE | SPIN | TWINKLE |
-| SONG (SEQ) | FORM | SCALE | KEY | BPM |
-| MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
-| DRUMS (SEQ ×3) | KIT | DRUMS | | |
-| GALLERY (SEQ ×4) | SLOT (or SELECT) | PLAY grows | REC keeps | EMPTY (4 clicks →) |
-| CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
-| DRIFT ARP (ARP) | ARP | RATE | SHAPE | OCTS |
-| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
+## Hold SEL and press a key
 
-| Hold SEL + | |
-| --- | --- |
-| F3 | Permafrost (toggle) |
-| F♯3 | Thaw |
-| G3 | Icefall |
-| G♯3 | Avalanche |
-| A3 | Whiteout gust |
-| A♯3 | Hush |
-| C4 … B4 | key |
+| F3 | F#3 | G3 | G#3 | A3 | A#3 | B3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| SWELL | SHAKE | FALL | SCOOP (on/off) | ECHOES | HUSH | REPEAT (on/off) |
 
-Arms: 1 SEED · 2 PLATE · 3 ARM · 4 BRANCH · 5 FACET · 6 SUBLIME.
-MIDI CC: 74 temperature · 1 humidity · 71 snow · 66 Permafrost · 123 notes off.
+| C4 | C#4 | D4 | D#4 | E4 | F4 | F#4 | G4 | G#4 | A4 | A#4 | B4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MUTE | FLUTE | CLAR | OBOE | BSSN | HORN | TRMP | STRG | AH | OO | EE | BRIT |
+
+Tabs: up to six at once, and the level stays even. On the TABS page (HOME twice) no SEL is needed.
+
+| C5 | C#5 | D5 | D#5 | E5 | F5 |
+| --- | --- | --- | --- | --- | --- |
+| SALON | CABARET | ORCHESTRA | PIANO TOP | QUARTER | SPACE AGE |
+
+QUARTER: the keys step by quarter tones.
+
+## Pages
+
+| Button | Page | Knobs 1 to 4 |
+| --- | --- | --- |
+| HOME | PLAY | KNEE, PRESS, HAND, VOLUME |
+| HOME ×2 | TABS | BRIGHT, BODY, AIR, VOWEL |
+| EDIT | VOICE | WAVE, SUB 1, SUB 2, DRIFT |
+| ENV | TOUCH | ATTACK, PERC, RELEASE, GLIDE |
+| LFO | VIBRATO | HAND, RATE, AUTO, TREMOLO |
+| FX | CABINET | ROOM, ECHO, TUBE, SPEAKER |
+| SEQ | BAND | STYLE, KEY, BPM, LEAD |
+| SEQ ×2 | MIX | LEAD, BASS, CHORDS, DRUMS |
+| SEQ ×3 | SONGBOOK | SLOT, -, -, EMPTY (4 clicks) |
+| SEQ ×4 | CODE | PLACE, CHARACTER (PLAY plays it) |
+| ARP | REPEAT | REPEAT, RATE |
+| GLO | GLOBAL | MIDI, FEEL, START, NEXT |
+
+## Styles
+
+MUSETTE (3/4 waltz) · CHANSON (slow, swung) · CHA-CHA · EXOTICA · BEAT POP · SPACE AGE.
+LEAD: TUNE (Valvette plays the tune), SOLO (you do), CALL (two bars each).
+
+## Tune codes
+
+`C42-7ABQ`: key and major or minor, style, tempo, then four for the tune. Same code, same tune, everywhere.
+
+## MIDI
+
+Aftertouch = press · pitch bend = wobble · CC 1 / 11 = knee · CC 76 = hand vibrato · CC 80 = percussion ·
+CC 5 = glide · CC 123 = all notes off.
+
+Studio: [sfrey.github.io/valvette](https://sfrey.github.io/valvette/) · Manual: [manual](manual.html)

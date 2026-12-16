@@ -1,38 +1,31 @@
-# 6 Snowflake 7 screen reader words (fm1-reader format)
+# Valvette screen reader words (fm1-reader format)
 # Column 1: on-screen abbreviation, Column 2: spoken text
-BOX	music box
-STAR	stellar chime
-GLAS	glass needle
-COL	hollow column
-FERN	fern pad
-GLAC	glacier bass
-VOX	breath choir
-LULL	lullaby
-GLAC	glacial
-POP	crystal pop
-FLUR	flurry
-AURA	aurora
-BLIZ	blizzard
-CRUN	crunch kit
-ICIC	icicle kit
-LAKE	lake song
-HUSH	hush kit
-CRAK	crackle kit
-AVAL	avalanche kit
-VIB	vibrato
-ATK	attack
-DEC	decay
-SUS	sustain
-REL	release
-HEXAD	hexad shimmer
-KOCH	koch delay
-RIME	rime frost
-OCTS	octaves
+FLUT	flute
+CLAR	clarinet
+BSSN	bassoon
+TRMP	trumpet
+STRG	strings
+BRIT	bright
+AH	voice ah
+OO	voice oo
+EE	voice ee
+CABAR	cabaret
+ORCH	orchestra
+PIANO	piano top
+QUART	quarter tone
+SPACE	space age
+MUSET	musette
+CHANS	chanson
+CHA	cha-cha
+EXOT	exotica
+BEAT	beat pop
+HOLLW	hollow
+BPM	beats a minute
+PERC	percussion
+TREMOLO	tremolo
+VOWEL	vowel
+SUB	sub octave
+1/16T	sixteenth triplets
 OMNI	all channels
-BPM	beats per minute
-1/6	one of six
-2/6	two of six
-3/6	three of six
-4/6	four of six
-5/6	five of six
-6/6	six of six
+A A B A	the form
+CPU	processor load

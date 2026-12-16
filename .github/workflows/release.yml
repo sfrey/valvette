@@ -1,7 +1,7 @@
-# 6 Snowflake 7: build the M-VAVE FM-1 firmware package from source on GitHub Actions, and on a tag v* publish the
+# Valvette: build the M-VAVE FM-1 firmware package from source on GitHub Actions, and on a tag v* publish the
 # GitHub Release with a build provenance attestation (actions/attest-build-provenance) so users and the
 # FM-1 Firmware Hub can verify "Built from source". Run manually via workflow_dispatch for a test build.
-name: Release 6 Snowflake 7 Firmware
+name: Release Valvette Firmware
 
 on:
   push:
@@ -39,24 +39,24 @@ jobs:
           done
           test -d ~/fw-AC79_AIoT_SDK
 
-      - name: Build 6 Snowflake 7 FM-1 firmware
+      - name: Build Valvette FM-1 firmware
         run: sh build.sh
 
       - name: Prepare release package & SHA256SUMS (tags only)
         if: github.ref_type == 'tag'
         run: |
           V="${GITHUB_REF_NAME#v}"
-          cp build/6snowflake7.fwsc "build/6snowflake7-${V}.fwsc"
-          ls -l "build/6snowflake7-${V}.fwsc"
-          (cd build && sha256sum 6snowflake7.fwsc "6snowflake7-${V}.fwsc" > SHA256SUMS)
+          cp build/valvette.fwsc "build/valvette-${V}.fwsc"
+          ls -l "build/valvette-${V}.fwsc"
+          (cd build && sha256sum valvette.fwsc "valvette-${V}.fwsc" > SHA256SUMS)
           cat build/SHA256SUMS
 
       - name: Name this build's package (date and commit), for a download that is easy to tell apart
         id: dl
         run: |
           mkdir -p build/dl
-          N="6snowflake7-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.fwsc"
-          cp build/6snowflake7.fwsc "build/dl/$N"
+          N="valvette-$(date -u +%Y%m%d)-${GITHUB_SHA::7}.fwsc"
+          cp build/valvette.fwsc "build/dl/$N"
           echo "name=$N" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7      # archive: false: the .fwsc itself downloads, not a zip
@@ -66,23 +66,23 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Keep this build in the draft v0.2-beta release (manual runs; a draft is private and publishes nothing)
+      - name: Keep this build in the draft v0.1-beta release (manual runs; a draft is private and publishes nothing)
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=v0.2-beta
-          TITLE="6❄7 v0.2 beta (draft)"
-          D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.name | startswith("6❄7 v0.")))][0].tag_name // empty')
+          T=v0.1-beta
+          TITLE="Valvette v0.1 beta (draft)"
+          D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.name | startswith("Valvette v0.")))][0].tag_name // empty')
           if [ -n "$D" ]; then
-            gh release upload "$D" build/6snowflake7.fwsc --clobber
+            gh release upload "$D" build/valvette.fwsc --clobber
             # edit only when the title or notes change: every edit gives a draft a new untagged-... link
             CUR=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.draft and .tag_name == \"$D\")][0] | .name + \"\\n\" + .body")
             if [ "$CUR" != "$(printf '%s\n%s' "$TITLE" "$(cat docs/RELEASE-NOTES.md)")" ]; then
               gh release edit "$D" --draft --prerelease --tag "$T" --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
             fi
           else
-            gh release create "$T" build/6snowflake7.fwsc --draft --prerelease --target "$GITHUB_SHA" \
+            gh release create "$T" build/valvette.fwsc --draft --prerelease --target "$GITHUB_SHA" \
               --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
           fi
 
@@ -90,7 +90,7 @@ jobs:
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: build/6snowflake7*.fwsc
+          subject-path: build/valvette*.fwsc
 
       - name: Publish GitHub Release (tags only; the draft of this version becomes the release)
         if: github.ref_type == 'tag'
@@ -99,12 +99,12 @@ jobs:
         run: |
           T="$GITHUB_REF_NAME"
           V="${T#v}"
-          TITLE="6❄7 v${V%-beta} beta"
-          FILES="build/6snowflake7.fwsc build/6snowflake7-${V}.fwsc build/SHA256SUMS"
+          TITLE="Valvette v${V%-beta} beta"
+          FILES="build/valvette.fwsc build/valvette-${V}.fwsc build/SHA256SUMS"
           D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.draft and .tag_name == \"$T\")][0].id // empty")
           if [ -n "$D" ]; then
             gh release upload "$T" $FILES --clobber
-            # not a pre-release: releases/latest/download/6snowflake7.fwsc (README, manual, studio) needs "latest"
+            # not a pre-release: releases/latest/download/valvette.fwsc (README, manual, studio) needs "latest"
             gh release edit "$T" --draft=false --prerelease=false --latest --tag "$T" --target "$GITHUB_SHA" \
               --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
           elif gh release view "$T" >/dev/null 2>&1; then   # published from the web page: add the files and the notes
