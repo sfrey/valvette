@@ -189,7 +189,11 @@ int main(int argc, char **argv)
         char t[12];
         lab_setup((uint32_t)atoi(argv[3]));
         lab_song_start(code);
-        lab_render((uint32_t)atoi(argv[4]) * 44100u);
+        if (getenv("VT_CAP")) {                  /* the processor runs short halfway: the band drops to VT_CAP voices */
+            lab_render((uint32_t)atoi(argv[4]) * 22050u);
+            vt_band_cap = (uint8_t)atoi(getenv("VT_CAP"));
+            lab_render((uint32_t)atoi(argv[4]) * 22050u);
+        } else lab_render((uint32_t)atoi(argv[4]) * 44100u);
         lab_write(argv[5]);
         vt_code_text(code, t);
         printf("cpu: %llu cycles per frame on average, %llu in the worst block (x86 TSC)\n",

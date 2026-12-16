@@ -482,7 +482,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
       else if (k.enc === ENC.ALGORITHM && pg === PG.CODE) { name = 'CHARACTER'; val = ''; }
       else if (k.enc === ENC.SELECT && pg === PG.BOOK) { name = 'SLOT'; val = knobText(pg, 0); ang = -135 + 270 * knob(pg, 0) / 7; }
       else if (k.enc === ENC.SELECT) { val = text(4, get(10)); ang = -135 + 54 * get(10); }
-      else if (k.enc === ENC.ALGORITHM) { val = 'flick'; }
+      else if (k.enc === ENC.ALGORITHM) { const w = get(43) - 128; val = Math.abs(w) > 3 ? 'wobbling' : 'flick it'; ang = w * 1.2; }
       else { val = text(8, get(11)); ang = -135 + 270 * get(11) / 23; }
       if (k.d.dataset.v !== name + val) {
         k.d.dataset.v = name + val;

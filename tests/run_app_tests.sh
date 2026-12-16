@@ -35,6 +35,8 @@ for s in 0 1 2 3 4 5; do
     run "$(sed -n 's/^tune \([^:]*\): \([A-Z -]*\) in.*/\2 (\1)/p' "$OUT/style$s.txt"), preset $p: no clips, no clicks, no silence, loudness in range" \
         python3 tests/vt_analyze.py "$OUT/style$s.wav" --check
 done
+VT_CAP=6 "$OUT/vt_lab" song H26-4KQ2 11 40 "$OUT/cap6.wav" > /dev/null
+run "short of processor time, the band drops to 6 voices halfway: still clean" python3 tests/vt_analyze.py "$OUT/cap6.wav" --check
 for p in 0 6 9 17 20; do
     "$OUT/vt_lab" gesture $p "$OUT/gesture$p.wav" > /dev/null
     run "the hands, preset $p: a swell, a wobble, a legato run, a press and a FALL, clean" python3 tests/vt_analyze.py "$OUT/gesture$p.wav" --check

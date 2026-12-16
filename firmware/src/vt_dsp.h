@@ -465,6 +465,7 @@ typedef struct {
     uint32_t p_left;
 } vt_bvoice_t;
 static vt_bvoice_t vt_bv[VT_NB];
+static volatile uint8_t vt_band_cap = VT_NB;    /* the voices the band may use now (fewer if the processor runs short) */
 enum { BL_BASS, BL_CHORDS };
 
 static void vt_band_start(vt_bvoice_t *v, uint32_t snd, uint32_t note, uint32_t vel, uint32_t len_blocks, uint32_t pan)
@@ -489,7 +490,9 @@ static void vt_band_note(uint32_t snd, uint32_t note, uint32_t vel, uint32_t len
     uint32_t i, best = 0, bs = 0xFFFFFFFFu;
     vt_bvoice_t *v;
     if (note < 12u || note > 115u) return;
-    for (i = 0; i < VT_NB; i++) {                /* the same note of the same sound: that voice again (no stacking) */
+    for (i = vt_band_cap; i < VT_NB; i++)        /* (voices above the cap let go) */
+        if (vt_bv[i].stage == LS_ATK || vt_bv[i].stage == LS_HOLD) vt_bv[i].stage = LS_REL;
+    for (i = 0; i < vt_band_cap && i < VT_NB; i++) {   /* the same note of the same sound: that voice again (no stacking) */
         uint32_t sc;
         v = &vt_bv[i];
         if (v->stage != LS_OFF && v->snd == snd && v->note == note) { best = i; break; }

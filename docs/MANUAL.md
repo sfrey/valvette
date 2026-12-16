@@ -44,7 +44,7 @@ them sideways for a vibrato. Valvette does the same in several ways:
 | What | On the FM-1 | In the studio | With MIDI |
 | --- | --- | --- | --- |
 | **Press** (swell and brighten) | a fresh note swells in by itself (PLAY → PRESS) | slide your finger up the key | aftertouch |
-| **Wobble** (the sprung key) | turn **ALGORITHM**: each click flicks the key, and it rings and settles | push sideways on the key; Wobble button | pitch bend holds it |
+| **Wobble** (the sprung key) | turn **ALGORITHM** while a note sounds: each click flicks the key, and it rings and settles (the WOBBLE knob in the studio swings with it) | push sideways on the key; Wobble button | pitch bend holds it |
 | **Knee** (the volume lever) | **SEL + PRESETS**, or PLAY → KNEE | the Knee slider | mod wheel or CC 11 |
 | **Hand vibrato** | PLAY → HAND | the same | CC 76 |
 
@@ -163,7 +163,7 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | REC | keeps the current tune in the songbook (the first empty slot). SEL + REC: record a theme |
 | SAVE | saves your settings and the songbook to flash (when the band is stopped) |
 | OCT− / OCT+ | the octave. Hold OCT+ for half a second: a new tune |
-| SEL (tap) | says what is playing: style, key and tempo. Tap twice: the processor load |
+| SEL (tap) | says what is playing: style, key and tempo. Tap twice: the processor load (CPU now, PK peak, and V, the band voices in use: if the processor runs short, the band gives up voices, down to 6, rather than crackle) |
 
 ## Pages and knobs
 

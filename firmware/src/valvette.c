@@ -793,6 +793,7 @@ static void vt_app_step(void)
         vt_utoa(n, vt_cpu_now); vt_cat(s, n, sizeof s); vt_cat(s, "% PK ", sizeof s);
         vt_utoa(n, vt_cpu_peak); vt_cat(s, n, sizeof s); vt_cat(s, "%", sizeof s);
         if (vt_cpu_over) { vt_cat(s, " X", sizeof s); vt_utoa(n, vt_cpu_over > 999u ? 999u : vt_cpu_over); vt_cat(s, n, sizeof s); }
+        vt_cat(s, " V", sizeof s); vt_utoa(n, vt_band_cap); vt_cat(s, n, sizeof s);
         vt_cpu_peak = 0;
         g_sel_tap_ms = 0;
         vt_toast(s);
@@ -921,6 +922,7 @@ static void vt_app_step(void)
         vt_code_edit(0, e);
     } else if (e != 0) {
         vt_wobble_kick += e;                     /* WOBBLE: the sprung key, rocked */
+        if (vt_ld.stage == LS_OFF || vt_ld.stage == LS_REL) vt_toast("WOBBLE: PLAY A NOTE");
     }
     for (k = 0; k < 4u; k++)
         if ((e = fm1_enc_take(ENC_KNOB1 + k)
@@ -1078,6 +1080,12 @@ static void app_audio(int32_t *out, uint32_t n)
         vt_cpu_now = pct;
         if (pct > vt_cpu_peak) vt_cpu_peak = pct;
         if (pct >= 100u) vt_cpu_over++;
+        {   /* short of time: the band gives up a voice (6 at least); with time to spare for a while, it takes one back */
+            static uint32_t calm;
+            if (pct >= 85u && vt_band_cap > 6u) { vt_band_cap--; calm = 0; }
+            else if (pct < 60u) { if (++calm > 3000u && vt_band_cap < VT_NB) { vt_band_cap++; calm = 0; } }
+            else calm = 0;
+        }
     }
 #endif
 }
@@ -1136,6 +1144,7 @@ WASM_EXPORT uint32_t wasm_get(uint32_t id)
     case 37: return g.theme.on;
     case 38: case 39: case 40: case 41: return g.tabset[id - 38u];
     case 42: return vt_seq_count;
+    case 43: return (uint32_t)((vt_ld.wob_x >> 16) + 128);   /* the sprung key now: 0..256, 128 at rest */
     case 32: { int32_t bar = vt_cur_bar(); if (bar < 0) return 255u; { uint32_t st = vt_seq_step % sc->spb, half = st >= sc->spb / 2u && sc->chord[bar][1] != NO; return sc->chord[bar][half]; } }
     default: return 0;
     }

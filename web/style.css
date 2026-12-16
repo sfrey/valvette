@@ -87,6 +87,8 @@ button:disabled { opacity: .5; cursor: default; }
   position: relative; height: 200px; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none;
   background: linear-gradient(#5a3820, #3a2414); border: 1px solid var(--line); padding: 6px;
 }
+/* a long press on a control is a long press, not a text selection or a callout */
+.inst, .moves, .tabs, .sets, .transport, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .kbd .w, .kbd .b { position: absolute; top: 6px; border-radius: 0 0 8px 8px; }
 .kbd .w { height: calc(100% - 12px); background: linear-gradient(#fbf3e2, #e9dcc0); border: 1px solid #8a6c4a; z-index: 1; }
 .kbd .b { height: 60%; background: linear-gradient(#2a1d14, #0f0a07); border: 1px solid #000; z-index: 2; }
