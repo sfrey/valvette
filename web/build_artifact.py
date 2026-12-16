@@ -16,7 +16,16 @@ SITE_URL = "https://sfrey.github.io/valvette/"
 REL = "https://github.com/sfrey/valvette/releases/latest"
 
 
+# the published Claude artifacts: while the site is not public, the pages link to each other here
+ARTIFACTS = {"index.html": "https://claude.ai/artifact/AntPvmotGsuvZyoRHHvDaZ",
+             "manual.html": "https://claude.ai/artifact/M1fM33qCU95GK93TGJASYB",
+             "cheatsheet.html": "https://claude.ai/artifact/L1tsLc3cg34GXuLi5VzZLY"}
+
+
 def absolute(h: str) -> str:
+    for f, url in ARTIFACTS.items():
+        h = h.replace(f'href="{f}"', f'href="{url}"')
+    h = h.replace('href="download.html"', f'href="{REL}"')
     for f in ("index.html", "manual.html", "cheatsheet.html", "download.html"):
         h = h.replace(f'href="{f}', f'href="{SITE_URL}{f}')
     return h

@@ -278,8 +278,9 @@ registerProcessor('valvette-out', ValvetteOut);`;
     const ww = 100 / whites.length;
     for (let k = lo, wi = 0; k <= hi; k++) {
       const el = document.createElement('div');
-      if (BLACK.includes(k % 12)) { el.className = 'b'; el.style.left = `calc(${(wi - 0.32) * ww}% + 6px)`; el.style.width = `calc(${ww * 0.64}% - 4px)`; }
-      else { el.className = 'w'; el.style.left = `calc(${wi * ww}% + 6px)`; el.style.width = `calc(${ww}% - 2px)`; wi++; }
+      const at = (f) => `calc(6px + (100% - 12px) * ${f / 100})`;   // (inside the 6 px walnut cheek)
+      if (BLACK.includes(k % 12)) { el.className = 'b'; el.style.left = at((wi - 0.32) * ww); el.style.width = `calc((100% - 12px) * ${ww * 0.64 / 100})`; }
+      else { el.className = 'w'; el.style.left = at(wi * ww); el.style.width = `calc((100% - 12px) * ${ww / 100} - 2px)`; wi++; }
       el.dataset.k = k;
       if (quarter) el.title = `${(k - 7) >= 0 ? '+' : '−'}${Math.abs(k - 7) / 2} steps from C4`;
       kbd.appendChild(el); keyEls[k] = el;
