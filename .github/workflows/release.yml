@@ -1,6 +1,6 @@
 # Valvette: build the M-VAVE FM-1 firmware package from source on GitHub Actions, and on a tag v* publish the
 # GitHub Release with a build provenance attestation (actions/attest-build-provenance) so users and the
-# FM-1 Firmware Hub can verify "Built from source". Run manually via workflow_dispatch for a test build.
+# FM-1 Firmware Hub can verify "Built from source". Run manually (workflow_dispatch) for a draft release "Valvette v0.1 beta (draft)".
 name: Release Valvette Firmware
 
 on:
