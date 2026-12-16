@@ -17,7 +17,13 @@ What's in it:
   seven-character code; the same code plays the same tune everywhere.
 - **Moves:** swell, shake, fall, scoop, echoes, hush. Repeat for the mandolin's strum.
 - **A songbook** of eight tunes, saved to flash.
-- **The studio:** a keyboard you press into and push sideways, recording to MP3 or WAV, Web MIDI, share links.
+- **Hold** (SEL + F#5): a note keeps sounding after you let go, until the next.
+- **Four tab sets:** keep favourite tab combinations and recall them in one touch (TABS page, C5 … D#5).
+- **Tap tempo** (SEL + G5) and a one-bar **count-in** (ARP → MORE).
+- **Your theme** (SEL + REC): play two bars and every A section of the tune begins with them, in the tune's key.
+- **The studio:** a keyboard you press into and push sideways, a ribbon for continuous glides, recording to MP3 or
+  WAV, Web MIDI, share links. On a phone the screen, the FM-1's controls and the keyboard fit on one screen, upright
+  or sideways.
 
 Install with the Firmware Hub, M-UPGRADE or `python3 tools/fm1_install.py valvette.fwsc`. Identity `FM-1_853`.
 Known issue: on at least one FM-1 the OCT− rescue screen does not appear; install from a computer instead.

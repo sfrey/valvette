@@ -109,6 +109,8 @@ static uint8_t vt_held_q[8], vt_held_n;
 static uint32_t vt_tune_q;                       /* the tune's note now (quarter tones; 0 none) */
 static volatile uint32_t vt_lead_q_now;          /* what the lead plays (quarter tones), for the key lights */
 static uint32_t vt_rep_steplen = 5000u;          /* samples per sixteenth (the sequencer sets it) */
+static volatile uint8_t vt_hold;                 /* HOLD: a key let go keeps sounding until the next (or HOLD off) */
+static volatile int32_t vt_ribbon = -1;          /* the studio's ribbon: the pitch (1/1024 semitone), -1 when untouched */
 
 static void vt_lead_trigger(uint32_t q, uint32_t legato)
 {
@@ -145,7 +147,7 @@ static void vt_lead_key(uint32_t on, uint32_t q)
         vt_lead_trigger(q, legato);
     } else if (vt_held_n) {
         vt_lead_trigger(vt_held_q[vt_held_n - 1u], 1);   /* back to the one still held */
-    } else if (vt_ld.src == 0u) {
+    } else if (vt_ld.src == 0u && !vt_hold) {
         vt_lead_release();
     }
 }
@@ -153,6 +155,7 @@ static void vt_lead_tune(uint32_t q)             /* the tune: q = 0 lets go */
 {
     vt_tune_q = q;
     if (vt_held_n) return;                       /* (your hands are on it) */
+    if (vt_hold && vt_ld.src == 0u && vt_ld.gated) return;   /* (a held note of yours stays) */
     if (q) { vt_ld.src = 1; vt_lead_trigger(q, vt_ld.gated && vt_ld.src == 1u && vt_p.glide > 0u); }
     else if (vt_ld.src == 1u) vt_lead_release();
 }
@@ -170,7 +173,7 @@ static void vt_live_note(uint32_t on, uint32_t q)
     __asm__ volatile("" ::: "memory");
     vt_evq_w = w + 1u;
 }
-static volatile uint8_t vt_all_off_req;
+static volatile uint8_t vt_all_off_req, vt_hold_off_req;
 
 static inline int32_t vt_svf_step(int32_t *lp, int32_t *bp, int32_t x, int32_t f, int32_t q)
 {   /* (shifted so that no product leaves 32 bits: |bp| < 160000, f < 16384, q < 49152) */
@@ -283,7 +286,10 @@ static void vt_lead_render(void)
     if (vt_p.swell) v->press_env += (32767 - v->press_env) >> 7;
 
     /* the pitch: glide, the sprung key, the hand, the machine vibrato, drift, the moves */
-    if (vt_p.glide && v->pitch != v->target) {
+    if (vt_ribbon >= 0) {                        /* the ribbon: the finger's pitch, smoothed a little (no zipper) */
+        v->target = vt_ribbon;
+        v->pitch += (v->target - v->pitch) / 4;
+    } else if (vt_p.glide && v->pitch != v->target) {
         int32_t d = v->target - v->pitch, sp = 4 + (int32_t)vt_p.glide * 6;
         int32_t st = d / sp;
         if (!st) st = d > 0 ? 1 : -1;

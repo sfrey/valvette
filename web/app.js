@@ -5,9 +5,9 @@
 (() => {
   const SR = 44100, CHUNK = 512;
   const $ = (id) => document.getElementById(id);
-  const PG = { PLAY: 0, TABS: 1, VOICE: 2, TOUCH: 3, VIB: 4, CAB: 5, BAND: 6, MIX: 7, BOOK: 8, CODE: 9, REPEAT: 10, GLOBAL: 11 };
+  const PG = { PLAY: 0, TABS: 1, VOICE: 2, TOUCH: 3, VIB: 4, CAB: 5, BAND: 6, MIX: 7, BOOK: 8, CODE: 9, MORE: 10, GLOBAL: 11 };
   const BTN = { OCT_DOWN: 0, OCT_UP: 1 };
-  const STORE_KEY = 'valvette-store-v1';
+  const STORE_KEY = 'valvette-store-v2';
   const ART = !!window.VALVETTE_ARTIFACT;
 
   let ex = null;            // the wasm exports
@@ -169,7 +169,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     [`${PG.CAB}-2`]: 'louder is warmer', [`${PG.CAB}-3`]: 'the small cabinet speaker',
     [`${PG.TABS}-0`]: 'the BRIGHT tab\'s edge, and the whole tone\'s', [`${PG.TABS}-1`]: 'the wooden box\'s warmth', [`${PG.TABS}-2`]: 'breath in the tone',
     [`${PG.TABS}-3`]: 'a vowel that opens as you press', [`${PG.PLAY}-1`]: 'how much a fresh note swells in by itself',
-    [`${PG.REPEAT}-0`]: 'a held note strums again and again (mandolin)', [`${PG.GLOBAL}-1`]: 'how the sprung key wobbles: loose to tight',
+    [`${PG.MORE}-0`]: 'a held note strums again and again (mandolin)', [`${PG.GLOBAL}-1`]: 'how the sprung key wobbles: loose to tight',
     [`${PG.GLOBAL}-0`]: 'the MIDI channel Valvette listens on and plays on',
   };
   function buildSound() {
@@ -177,7 +177,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
       [PG.VOICE, 'Voice (EDIT)', [0, 1, 2, 3]], [PG.TABS, 'Tone (HOME twice)', [0, 1, 2, 3]],
       [PG.TOUCH, 'Touch (ENV)', [0, 1, 2, 3]], [PG.VIB, 'Vibrato (LFO)', [0, 1, 2, 3]],
       [PG.CAB, 'Cabinet (FX)', [0, 1, 2, 3]], [PG.PLAY, 'Press (HOME)', [1]],
-      [PG.REPEAT, 'Repeat (ARP)', [0, 1]], [PG.GLOBAL, 'Global (GLO)', [0, 1]],
+      [PG.MORE, 'Repeat (ARP)', [0, 1]], [PG.GLOBAL, 'Global (GLO)', [0, 1]],
     ];
     const box = $('sound');
     for (const [pg, name, ks] of GROUPS) {
@@ -261,6 +261,53 @@ registerProcessor('valvette-out', ValvetteOut);`;
       box.appendChild(b); moveEls.push(b);
     });
     $('btn-wobble').addEventListener('click', () => { ensureAudio(); ex.wasm_wobble_kick(3); });
+    $('btn-hold').addEventListener('click', () => { ensureAudio(); ex.wasm_hold(get(33) ? 0 : 1); syncExtras(); announce(get(33) ? 'Hold on: notes keep sounding until the next one.' : 'Hold off.'); });
+  }
+
+  /* ------------------------------------------------------------------ tab sets, tempo, the theme */
+  function buildExtras() {
+    const box = $('sets');
+    for (let i = 0; i < 4; i++) {
+      const d = document.createElement('div'); d.className = 'set';
+      d.innerHTML = `<b>Set ${i + 1}</b><span class="what"></span><div><button type="button" data-a="use">Use</button><button type="button" data-a="keep">Keep the tabs now</button></div>`;
+      const [use, keep] = d.querySelectorAll('button');
+      use.addEventListener('click', () => { ensureAudio(); ex.wasm_tabset_use(i); syncTabs(); syncExtras(); announce(get(38 + i) ? `Tab set ${i + 1}.` : `Tab set ${i + 1} is empty: keep one first.`); });
+      keep.addEventListener('click', () => { ex.wasm_tabset_keep(i); syncExtras(); storeSave(); announce(`The tabs now are kept as set ${i + 1}.`); });
+      box.appendChild(d);
+    }
+    $('btn-tap').addEventListener('click', () => { ensureAudio(); ex.wasm_tap(); setTimeout(() => { syncSliders(); facts(true); const t = text(11); if (/TEMPO/.test(t)) announce(title(t)); }, 30); });
+    $('btn-auto').addEventListener('click', () => { knobSet(PG.BAND, 2, 0); syncSliders(); facts(true); announce('The tune\'s own tempo.'); });
+    $('countin').addEventListener('change', (e) => knobSet(PG.MORE, 2, e.target.checked ? 1 : 0));
+    $('theme-on').addEventListener('change', (e) => { settle(); knobSet(PG.MORE, 3, e.target.checked ? 1 : 0); syncExtras(); });
+    $('btn-theme').addEventListener('click', async () => { await ensureAudio(); settle(); ex.wasm_theme_rec(); syncExtras(); });
+    $('btn-theme-forget').addEventListener('click', () => { settle(); ex.wasm_theme_forget(); syncExtras(); storeSave(); announce('The theme is forgotten.'); });
+  }
+  let lastRec = 0;
+  function syncExtras() {
+    const hold = !!get(33);
+    $('btn-hold').setAttribute('aria-pressed', hold ? 'true' : 'false');
+    for (let i = 0; i < 4; i++) {
+      const v = get(38 + i), el = $('sets').children[i];
+      if (!el) continue;
+      const names = []; for (let t = 0; t < 12; t++) if (v & (1 << t)) names.push(title(text(3, t)));
+      el.querySelector('.what').textContent = !v ? 'empty' : names.length ? names.join(', ') : 'no tabs (the plain tone)';
+      el.querySelector('button[data-a="use"]').disabled = !v;
+    }
+    if (document.activeElement !== $('countin')) $('countin').checked = !!knob(PG.MORE, 2);
+    const rs = get(34), has = !!get(36), b = $('btn-theme'), st = $('theme-state');
+    $('theme-on').checked = has && !!get(37); $('theme-on').disabled = !has;
+    $('btn-theme-forget').disabled = !has;
+    b.setAttribute('aria-pressed', rs === 1 || rs === 2 ? 'true' : 'false');
+    b.textContent = rs === 1 ? 'Waiting for the bar line (cancel)' : rs === 2 ? 'Recording two bars (cancel)' : has ? 'Record a new theme' : 'Record a theme';
+    if (rs !== lastRec) {
+      if (rs === 1) st.textContent = 'Get ready: the two bars start on the next bar line.';
+      else if (rs === 2) st.textContent = 'Recording: play your two bars now.';
+      else if (/NOT KEPT/.test(text(11))) st.textContent = 'Stopped: nothing changed.';
+      else if (/NO THEME/.test(text(11))) st.textContent = 'No notes were heard, so nothing changed.';
+      else if (lastRec === 2 || lastRec === 3) st.textContent = has ? 'Kept. Every A section of the tune now begins with your theme, in the tune\'s key (on this FM-1 or in this browser; the tune code does not carry it).' : 'No notes were heard, so nothing changed.';
+      if (rs === 2 || (rs === 0 && lastRec)) announce(st.textContent);
+      lastRec = rs;
+    }
   }
 
   /* ------------------------------------------------------------------ the keyboard: press into it, push it sideways */
@@ -286,9 +333,38 @@ registerProcessor('valvette-out', ValvetteOut);`;
       kbd.appendChild(el); keyEls[k] = el;
     }
     kbd.classList.toggle('quarter', quarter);
+    ribLo = 53 + lo; ribN = hi - lo + 1;
+    ribbon.textContent = '';
+    for (let i = 0; i < ribN; i++) {
+      const n = ribLo + i, t = document.createElement('div');
+      t.className = (n % 12 === 0 ? 't c' : 't') + (i > ribN * 0.85 ? ' end' : '');
+      t.style.left = `${(i + 0.5) * 100 / ribN}%`;
+      if (n % 12 === 0) t.innerHTML = `<span>C${Math.floor(n / 12) - 1 + oct}</span>`;
+      ribbon.appendChild(t);
+    }
+    ribbon.appendChild(ribF);
     kbd.setAttribute('aria-label', `Keyboard, ${portrait.matches ? 'C4 to C5' : 'F3 to F5'}${quarter ? ', in quarter tones: each key is a quarter tone above the last' : ''}. Focus it and use your computer keys.`);
   }
   portrait.addEventListener('change', () => { allOff(); buildKeys(); });
+
+  // the ribbon: one finger, one unbroken glide over the same notes as the keys below it
+  const ribbon = $('ribbon'), ribF = document.createElement('div');
+  ribF.className = 'f';
+  let ribLo = 60, ribN = 13, ribId = null;
+  const ribPitch = (x) => {
+    const r = ribbon.getBoundingClientRect(), f = Math.max(0, Math.min(1, (x - r.left) / r.width));
+    ribF.style.left = `${f * 100}%`;
+    return Math.round((ribLo + oct * 12 - 0.5 + f * ribN) * 1024);
+  };
+  ribbon.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); ensureAudio();
+    try { ribbon.setPointerCapture(e.pointerId); } catch (err) { /* (old browsers) */ }
+    ribId = e.pointerId; ribbon.classList.add('on'); letGo();
+    ex.wasm_ribbon(1, ribPitch(e.clientX));
+  });
+  ribbon.addEventListener('pointermove', (e) => { if (e.pointerId === ribId) ex.wasm_ribbon(1, ribPitch(e.clientX)); });
+  const ribUp = (e) => { if (e.pointerId !== ribId) return; ribId = null; ribbon.classList.remove('on'); ex.wasm_ribbon(0, 0); };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ribbon.addEventListener(ev, ribUp);
 
   // the lead is one voice (as the Ondioline's): the newest finger plays, and only its hand shapes the tone
   const fingers = new Map();                       // pointerId -> { k, q, x0, y0, h, pressed }
@@ -319,7 +395,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     keyLit();
   };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) kbd.addEventListener(ev, ptrUp);
-  document.addEventListener('contextmenu', (e) => { if (e.target.closest('button, .kbd, .knob, #screen')) e.preventDefault(); });
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest('button, .kbd, .ribbon, .knob, #screen')) e.preventDefault(); });
   // the computer keys: A..K play, the arrows press and bend while a key is down
   const KEYMAP = { a: 7, w: 8, s: 9, e: 10, d: 11, f: 12, t: 13, g: 14, y: 15, h: 16, u: 17, j: 18, k: 19, o: 20, l: 21, p: 22, ';': 23 };
   const kbdKeys = new Map(); let kPress = 70, kBend = 0;
@@ -345,7 +421,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     const k = KEYMAP[e.key.toLowerCase()]; if (k === undefined || !kbdKeys.has(k)) return;
     noteOff(kbdKeys.get(k)); kbdKeys.delete(k); if (!kbdKeys.size) letGo(); keyLit();
   });
-  function allOff() { for (const f of fingers.values()) noteOff(f.q); for (const q of kbdKeys.values()) noteOff(q); fingers.clear(); kbdKeys.clear(); letGo(); keyLit(); }
+  function allOff() { if (ribId !== null) { ribId = null; ribbon.classList.remove('on'); ex.wasm_ribbon(0, 0); } for (const f of fingers.values()) noteOff(f.q); for (const q of kbdKeys.values()) noteOff(q); fingers.clear(); kbdKeys.clear(); letGo(); keyLit(); }
   kbd.addEventListener('blur', () => { for (const q of kbdKeys.values()) noteOff(q); kbdKeys.clear(); if (!fingers.size) letGo(); keyLit(); });
 
   /* ------------------------------------------------------------------ the FM-1's own controls */
@@ -544,7 +620,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     return false;
   }
   function wire() {
-    $('btn-start').addEventListener('click', async () => { await ensureAudio(); settle(); if (!get(0) && !get(29)) ex.wasm_play(1); $('btn-play').focus(); });
+    $('btn-start').addEventListener('click', async () => { await ensureAudio(); settle(); if (!get(0) && !get(29)) ex.wasm_play(1); $('btn-play').focus({ preventScroll: true }); });
     $('btn-play').addEventListener('click', async () => { await ensureAudio(); settle(); ex.wasm_play(get(0) ? 0 : 1); });
     $('btn-new').addEventListener('click', async () => { await ensureAudio(); settle(); ex.wasm_new_tune((Math.random() * 4294967295) >>> 0, 1); setTimeout(afterPreset, 120); });
     const load = async () => {
@@ -613,7 +689,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
     if (now - lastDraw > 50) { lastDraw = now; drawScreen(); updateFm(); facts(false); }
     if (now - lastSlow > 400) {
       lastSlow = now;
-      syncSliders(); syncTabs(); caption(false);
+      syncSliders(); syncTabs(); caption(false); syncExtras();
       if (bookSig() !== lastBook) drawBook();
       const pk = get(19); $('meter').firstChild.style.width = `${Math.min(100, pk / 327.67)}%`;
       storeSave();
@@ -631,8 +707,8 @@ registerProcessor('valvette-out', ValvetteOut);`;
     ex.wasm_init();
     storeLoad();
     if (!loadFromHash()) ex.wasm_new_tune((Math.random() * 4294967295) >>> 0, 0);   // a new tune each visit
-    buildChoices(); buildSound(); buildTabs(); buildMoves(); buildKeys(); buildFm(); wire(); drawBook();
-    syncSliders(); syncTabs(); facts(true);
+    buildChoices(); buildSound(); buildTabs(); buildMoves(); buildExtras(); buildKeys(); buildFm(); wire(); drawBook();
+    syncSliders(); syncTabs(); syncExtras(); facts(true);
     requestAnimationFrame(frame);
     if (ART) {   // here only MP3 can be saved, and only where the viewer allows it
       $('recfmt').value = 'mp3'; $('recfmt').hidden = true; $('btn-rec').hidden = true;

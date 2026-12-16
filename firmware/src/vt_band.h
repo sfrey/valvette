@@ -325,6 +325,43 @@ static void vt_copy_bars(vt_score_t *sc, uint32_t from, uint32_t to, uint32_t n)
     for (i = 0; i < n * spb; i++) { sc->mel[to * spb + i] = sc->mel[from * spb + i]; sc->mlen[to * spb + i] = sc->mlen[from * spb + i]; }
 }
 
+/* THEME: two bars you played, which every A section of the tune then begins with (in the tune's key) */
+#define VT_THEME_N 32u                            /* two bars of sixteenths (4/4) */
+typedef struct {
+    int8_t off[VT_THEME_N];                       /* semitones from the tonic; -128: no note starts here */
+    uint8_t len[VT_THEME_N];                      /* in sixteenths */
+    uint8_t spb;                                  /* the bar it was played in: 16 (4/4) or 12 (3/4) */
+    uint8_t on, minor, pad[2];                    /* minor: it was played over a minor tune */
+} vt_theme_t;
+static vt_theme_t vt_theme;                       /* (main writes it, then composes) */
+static void vt_theme_apply(vt_score_t *sc, uint32_t tonic, uint32_t lo, uint32_t hi)
+{
+    static const uint8_t A_STARTS[6] = {0, 8, 24, 32, 40, 56};
+    uint32_t a, i, spb = sc->spb, rs = vt_theme.spb ? vt_theme.spb : 16u;
+    if (!vt_theme.on || !vt_theme.spb) return;
+    for (a = 0; a < 6u; a++) {
+        uint32_t s0 = (VT_INTRO + A_STARTS[a]) * spb;
+        for (i = 0; i < 2u * spb; i++) { sc->mel[s0 + i] = 0; sc->mlen[s0 + i] = 0; }
+        for (i = 0; i < 2u * rs && i < VT_THEME_N; i++) {
+            int32_t n;
+            uint32_t st = i * spb / rs, len = (uint32_t)vt_theme.len[i] * spb / rs;
+            if (vt_theme.off[i] == -128) continue;
+            n = (int32_t)tonic + vt_theme.off[i];
+            if (vt_theme.minor != sc->minor) {   /* a major theme in a minor tune (or back): the 3rd, 6th and 7th follow */
+                uint32_t pc = (uint32_t)(vt_theme.off[i] + 120) % 12u;
+                if (sc->minor && (pc == 4u || pc == 9u || pc == 11u)) n--;
+                else if (!sc->minor && (pc == 3u || pc == 8u || pc == 10u)) n++;
+            }
+            while (n < (int32_t)lo - 5) n += 12;
+            while (n > (int32_t)hi + 5) n -= 12;
+            if (len < 1u) len = 1u;
+            if (st + len > 2u * spb) len = 2u * spb - st;
+            sc->mel[s0 + st] = (uint8_t)n;
+            sc->mlen[s0 + st] = (uint8_t)len;
+        }
+    }
+}
+
 static void vt_compose(vt_score_t *sc, vt_code_t code, uint32_t lead_mode)
 {
     uint32_t ks = VT_CODE_KEYSC(code) % 24u, style = VT_CODE_STYLE(code) % ST_COUNT;
@@ -406,6 +443,7 @@ static void vt_compose(vt_score_t *sc, vt_code_t code, uint32_t lead_mode)
         /* CALL: the lead plays the first two bars of each four; you answer in the other two */
         sc->call[b] = ((b - ch) % 4u) < 2u;
     }
+    vt_theme_apply(sc, tonic, lo, hi);
     /* the ending: home, held */
     {
         uint32_t e = (VT_INTRO + 64u) * spb;
@@ -433,6 +471,40 @@ static int32_t vt_seq_acc;                      /* Q8 samples until the next ste
 static uint32_t vt_seq_steplen;                 /* Q8 samples per step */
 static uint32_t vt_tune_left;                   /* blocks until the tune's note lets go */
 static uint32_t vt_bar_rng;
+static volatile uint8_t vt_count_in;            /* main: one bar of clicks before the band starts */
+static uint32_t vt_seq_count;                   /* steps of count-in still to go */
+/* recording a THEME: 1 armed (it starts at the next bar), 2 recording two bars, 3 done (main takes it) */
+static volatile uint8_t vt_rec_state;
+static uint32_t vt_rec_from, vt_rec_open;       /* the step it started; the step of the note still held (255: none) */
+static uint8_t vt_rec_note[VT_THEME_N], vt_rec_len[VT_THEME_N], vt_rec_spb;
+static void vt_rec_close(uint32_t at)
+{
+    if (vt_rec_open < VT_THEME_N) {
+        uint32_t l = at > vt_rec_open ? at - vt_rec_open : 1u;
+        vt_rec_len[vt_rec_open] = (uint8_t)l;
+        vt_rec_open = 255u;
+    }
+}
+static uint32_t vt_rec_pos(void)                /* the sixteenth we are in, from the recording's start (rounded) */
+{
+    uint32_t st = vt_seq_step, p;
+    if (vt_seq_acc > (int32_t)(vt_seq_steplen >> 1)) st = st ? st - 1u : 0u;   /* (early in the step: this one) */
+    p = st > vt_rec_from ? st - vt_rec_from : 0u;
+    return p;
+}
+static void vt_rec_key(uint32_t on, uint32_t q)
+{
+    uint32_t p;
+    if (vt_rec_state != 2u) return;
+    p = vt_rec_pos();
+    if (p >= 2u * vt_rec_spb) return;
+    if (on) {
+        vt_rec_close(p);
+        vt_rec_note[p] = (uint8_t)(q >> 1);
+        vt_rec_len[p] = 1u;
+        vt_rec_open = p;
+    } else if (vt_rec_open < VT_THEME_N && vt_rec_note[vt_rec_open] == (uint8_t)(q >> 1)) vt_rec_close(p);
+}
 
 static uint32_t vt_step_blocks(uint32_t steps) { return (steps * (vt_seq_steplen >> 8)) / VT_BLK; }
 
@@ -565,11 +637,14 @@ static void vt_seq_block(void)
             vt_seq_playing = 0;
             vt_band_all_off();
             vt_lead_tune(0);
+            if (vt_rec_state == 2u) { vt_rec_close(vt_rec_pos()); vt_rec_state = 3; }
+            else if (vt_rec_state == 1u) vt_rec_state = 0;
         } else if (req == 4u) {
             vt_seq_cur = (uint8_t)(vt_seq_cur ^ 1u);
             if (vt_seq_playing) { vt_seq_playing = 0; vt_band_all_off(); vt_lead_tune(0); }
             vt_seq_step = 0;
         } else {
+            uint32_t was = vt_seq_playing;
             if (req == 1u) vt_seq_cur = (uint8_t)(vt_seq_cur ^ 1u);
             vt_band_all_off();
             vt_lead_tune(0);
@@ -577,6 +652,7 @@ static void vt_seq_block(void)
             vt_seq_acc = 0;
             vt_seq_playing = 1;
             vt_seq_ended = 0;
+            vt_seq_count = vt_count_in && !was ? vt_scores[vt_seq_cur].spb : 0u;   /* one bar of clicks first (from stopped) */
         }
     }
     sc = &vt_scores[vt_seq_cur];
@@ -586,6 +662,21 @@ static void vt_seq_block(void)
     vt_seq_acc -= (int32_t)(VT_BLK << 8);
     while (vt_seq_acc <= 0) {
         uint32_t st = vt_seq_step, swing;
+        if (vt_seq_count) {                      /* the count-in: a click on every beat, the first one louder */
+            uint32_t done = sc->spb - vt_seq_count;
+            if ((done & 3u) == 0u) vt_drum_hit(DR_RIM, done ? 80u : 127u);
+            vt_seq_count--;
+            vt_seq_acc += (int32_t)vt_seq_steplen;
+            continue;
+        }
+        if (vt_rec_state == 1u && st % sc->spb == 0u) {   /* a THEME: it starts on this bar line */
+            uint32_t i;
+            for (i = 0; i < VT_THEME_N; i++) { vt_rec_note[i] = 0; vt_rec_len[i] = 0; }
+            vt_rec_from = st; vt_rec_open = 255u; vt_rec_spb = sc->spb; vt_rec_state = 2;
+        } else if (vt_rec_state == 2u && st >= vt_rec_from + 2u * vt_rec_spb) {
+            vt_rec_close(2u * vt_rec_spb);
+            vt_rec_state = 3;
+        }
         if (st >= sc->nsteps) {
             vt_seq_playing = 0;
             vt_seq_ended = 1;
@@ -602,9 +693,14 @@ static void vt_seq_block(void)
 static void vt_live_block(void)
 {
     if (vt_all_off_req) { vt_all_off_req = 0; vt_held_n = 0; if (vt_ld.src == 0u) vt_lead_release(); }
+    if (vt_hold_off_req) {                       /* HOLD let go: a held note of yours ends (unless a key is down) */
+        vt_hold_off_req = 0;
+        if (!vt_held_n && vt_ld.src == 0u) { vt_lead_release(); if (vt_tune_q) vt_lead_tune(vt_tune_q); }
+    }
     while (vt_evq_r != vt_evq_w) {
         vt_ev_t e = vt_evq[vt_evq_r & 63u];
         vt_evq_r++;
         vt_lead_key(e.on, e.q);
+        vt_rec_key(e.on, e.q);
     }
 }

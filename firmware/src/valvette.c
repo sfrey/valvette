@@ -30,7 +30,7 @@ static void app_idle(void);
 
 enum { PG_PLAY, PG_TABS, PG_VOICE, PG_TOUCH, PG_VIB, PG_CAB, PG_BAND, PG_MIX, PG_BOOK, PG_CODE, PG_REPEAT, PG_GLOBAL, PG_COUNT };
 static const char *const VT_PAGE_NAMES[PG_COUNT] = {
-    "PLAY", "TABS", "VOICE", "TOUCH", "VIBRATO", "CABINET", "BAND", "MIX", "SONGBOOK", "CODE", "REPEAT", "GLOBAL"};
+    "PLAY", "TABS", "VOICE", "TOUCH", "VIBRATO", "CABINET", "BAND", "MIX", "SONGBOOK", "CODE", "MORE", "GLOBAL"};
 
 #define VT_NBOOK 8u
 typedef struct {
@@ -43,8 +43,11 @@ typedef struct {
     vt_code_t code;
     vt_code_t book[VT_NBOOK];
     vt_patch_t patch;
+    uint16_t tabset[4];                          /* TABS: four combinations kept (bit 15: kept; 0: empty) */
+    uint8_t count_in, pad1, pad2, pad3;
+    vt_theme_t theme;                            /* the THEME you played (spb 0: none yet) */
 } vt_store_t;
-#define VT_STORE_VERSION 1u
+#define VT_STORE_VERSION 2u
 #define VT_DICE_BLOB 7u                          /* the start-up dice (blob 7 of NBLOB) */
 
 static vt_store_t g;
@@ -86,7 +89,7 @@ static void vt_toast(const char *s)
 
 /* ------------------------------------------------------------------------------------------------ knobs */
 
-enum { K_PCT, K_WAVE, K_STYLE, K_KEY, K_BPM, K_LM, K_ONOFF, K_MIDI, K_RATE, K_SLOT, K_NONE, K_START, K_MODEL };
+enum { K_PCT, K_WAVE, K_STYLE, K_KEY, K_BPM, K_LM, K_ONOFF, K_MIDI, K_RATE, K_SLOT, K_NONE, K_START, K_MODEL, K_THEME };
 typedef struct { const char *lbl; uint8_t kind; uint8_t *p; } vt_knob_t;
 static const vt_knob_t VT_KNOBS[PG_COUNT][4] = {
     {{"KNEE", K_PCT, &g.patch.knee}, {"PRESS", K_PCT, &g.patch.press}, {"HAND", K_PCT, &g.patch.hand}, {"VOLUME", K_PCT, &g.volume}},
@@ -99,7 +102,7 @@ static const vt_knob_t VT_KNOBS[PG_COUNT][4] = {
     {{"LEAD", K_PCT, &g.lvl_lead}, {"BASS", K_PCT, &g.lvl_bass}, {"CHORDS", K_PCT, &g.lvl_chords}, {"DRUMS", K_PCT, &g.lvl_drums}},
     {{"SLOT", K_SLOT, &g.book_sel}, {"", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"PLACE", K_NONE, 0}, {"CHAR", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
-    {{"REPEAT", K_ONOFF, &g.patch.rep_on}, {"RATE", K_RATE, &g.patch.rep_rate}, {"", K_NONE, 0}, {"", K_NONE, 0}},
+    {{"REPEAT", K_ONOFF, &g.patch.rep_on}, {"RATE", K_RATE, &g.patch.rep_rate}, {"COUNT-IN", K_ONOFF, &g.count_in}, {"THEME", K_THEME, &g.theme.on}},
     {{"MIDI", K_MIDI, &g.midi_ch}, {"FEEL", K_PCT, &g.feel}, {"START", K_START, &g.start_quiet}, {"NEXT", K_ONOFF, &g.next}},
 };
 
@@ -111,7 +114,7 @@ static uint32_t vt_kind_max(uint32_t kind)
     case K_KEY: return 24u;
     case K_BPM: return 200u;
     case K_LM: return LM_COUNT - 1u;
-    case K_ONOFF: case K_START: return 1u;
+    case K_ONOFF: case K_START: case K_THEME: return 1u;
     case K_MIDI: return 16u;
     case K_RATE: return 3u;
     case K_SLOT: return VT_NBOOK - 1u;
@@ -136,6 +139,7 @@ static void vt_knob_text(uint32_t kind, uint32_t v, char *s)
     case K_BPM: if (v < 40u) vt_cat(s, "AUTO", 12); else vt_utoa(s, v); break;
     case K_LM: vt_cat(s, VT_LM_NAMES[v % LM_COUNT], 12); break;
     case K_ONOFF: vt_cat(s, v ? "ON" : "OFF", 12); break;
+    case K_THEME: vt_cat(s, !g.theme.spb ? "NONE" : v ? "ON" : "OFF", 12); break;
     case K_START: vt_cat(s, v ? "QUIET" : "PLAY", 12); break;
     case K_MIDI: if (!v) vt_cat(s, "OMNI", 12); else vt_utoa(s, v); break;
     case K_RATE: vt_cat(s, RATE[v & 3u], 12); break;
@@ -163,6 +167,7 @@ static void vt_apply_params(void)
     p->volume = g.volume;
     p->feel = g.feel;
     vt_bpm_over = g.bpm_over >= 40u ? g.bpm_over : 0u;
+    vt_count_in = g.count_in;
     vt_lead_mode = g.lead_mode;
 }
 
@@ -177,6 +182,7 @@ static void vt_load_preset(uint32_t i)
 static void vt_take_code(vt_code_t code, uint32_t play)
 {
     if (vt_seq_req) return;                      /* (the audio has not taken the last one yet) */
+    vt_theme = g.theme;
     vt_compose(&vt_scores[vt_seq_cur ^ 1u], code, g.lead_mode);
     g.code = code;
     g.style = (uint8_t)(VT_CODE_STYLE(code) % ST_COUNT);
@@ -201,6 +207,13 @@ static void vt_new_tune(uint32_t play)
     vt_take_code(c, play);
 }
 
+static void vt_theme_clear(vt_theme_t *t)
+{
+    uint32_t i;
+    for (i = 0; i < VT_THEME_N; i++) { t->off[i] = -128; t->len[i] = 0; }
+    t->spb = 0; t->on = 0; t->minor = 0; t->pad[0] = t->pad[1] = 0;
+}
+
 static void vt_defaults(void)
 {
     uint32_t i;
@@ -213,6 +226,9 @@ static void vt_defaults(void)
     g.next = 1; g.feel = 64; g.book_sel = 0; g.start_quiet = 0;
     g.code = 0;
     for (i = 0; i < VT_NBOOK; i++) g.book[i] = 0;
+    for (i = 0; i < 4u; i++) g.tabset[i] = 0;
+    g.count_in = 0;
+    vt_theme_clear(&g.theme);
     vt_load_preset(0);
 }
 
@@ -474,6 +490,7 @@ static void vt_app_init(void)
         vt_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
+    g.count_in &= 1u; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
     vt_apply_params();
 #if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
     g_rng ^= fm1_ticks();
@@ -542,6 +559,10 @@ static void vt_turn_knob(uint32_t k, int32_t d)
     g_dirty |= D_KNOBS;
     if (g_page == PG_BOOK) g_dirty |= D_MAIN;
     if (kn->kind == K_STYLE || kn->kind == K_KEY) vt_recode();
+    if (kn->kind == K_THEME) {
+        if (!g.theme.spb) { g.theme.on = 0; vt_toast("NO THEME YET: SEL + REC"); }
+        else { vt_toast(g.theme.on ? "THEME ON" : "THEME OFF"); vt_recode(); }
+    }
 #ifdef FM1_LIVE_SUPPORT
     {
         char val[12];
@@ -562,6 +583,88 @@ static void vt_toggle_tab(uint32_t t)
     vt_cat(s, gp->tabs >> t & 1u ? " ON" : " OFF", sizeof s);
     vt_toast(s);
     g_dirty |= D_MAIN;
+}
+
+/* the four tab combinations: a key recalls one, SEL + the key keeps the tabs now */
+static void vt_tabset_use(uint32_t i)
+{
+    char s[32] = "TABS ", n[4];
+    vt_utoa(n, i + 1u);
+    vt_cat(s, n, sizeof s);
+    if (!g.tabset[i & 3u]) { vt_cat(s, ": EMPTY (SEL KEEPS)", sizeof s); vt_toast(s); return; }
+    gp->tabs = (uint16_t)(g.tabset[i & 3u] & 0x0FFFu);
+    vt_toast(s);
+    g_dirty |= D_MAIN;
+}
+static void vt_tabset_keep(uint32_t i)
+{
+    char s[32] = "KEPT AS TABS ", n[4];
+    g.tabset[i & 3u] = (uint16_t)(0x8000u | (gp->tabs & 0x0FFFu));
+    vt_utoa(n, i + 1u);
+    vt_cat(s, n, sizeof s);
+    vt_toast(s);
+}
+
+/* HOLD: a note you let go of keeps sounding until the next one */
+static void vt_set_hold(uint32_t on)
+{
+    vt_hold = (uint8_t)(on ? 1u : 0u);
+    if (!on) vt_hold_off_req = 1;
+    vt_toast(on ? "HOLD: ON" : "HOLD: OFF");
+}
+
+/* TAP: the tempo from your taps (the last four gaps, two seconds at most apart) */
+static uint32_t g_tap_last, g_tap_sum, g_tap_n;
+static void vt_tap(uint32_t now)
+{
+    char s[24] = "TEMPO ", n[8];
+    if (!g_tap_last || now - g_tap_last > 2000u) { g_tap_last = now | 1u; g_tap_sum = 0; g_tap_n = 0; vt_toast("TAP"); return; }
+    if (g_tap_n >= 4u) { g_tap_sum -= g_tap_sum / g_tap_n; g_tap_n--; }
+    g_tap_sum += now - g_tap_last;
+    g_tap_n++;
+    g_tap_last = now | 1u;
+    {
+        uint32_t bpm = (60000u * g_tap_n + g_tap_sum / 2u) / (g_tap_sum ? g_tap_sum : 1u);
+        if (bpm < 40u) bpm = 40u;
+        if (bpm > 200u) bpm = 200u;
+        g.bpm_over = (uint8_t)bpm;
+        vt_utoa(n, bpm);
+        vt_cat(s, n, sizeof s);
+        vt_toast(s);
+        g_dirty |= D_KNOBS;
+    }
+}
+
+/* THEME: SEL + REC; two bars from the next bar line (the band starts if it was stopped) */
+static void vt_theme_rec(void)
+{
+    if (vt_rec_state == 1u || vt_rec_state == 2u) { vt_rec_state = 0; vt_toast("THEME: NOT KEPT"); return; }
+    vt_rec_state = 1;
+    if (!vt_seq_playing && !vt_seq_req) vt_seq_req = 3;
+    vt_toast("THEME: PLAY 2 BARS");
+}
+static void vt_theme_take(void)                  /* the audio has two bars: they become the theme */
+{
+    const vt_score_t *sc = &vt_scores[vt_seq_cur];
+    uint32_t i, n = 0, tonic = 60u + sc->key;
+    vt_theme_t t;
+    if (tonic > 66u) tonic -= 12u;
+    vt_theme_clear(&t);
+    for (i = 0; i < 2u * vt_rec_spb && i < VT_THEME_N; i++)
+        if (vt_rec_len[i]) {
+            int32_t o = (int32_t)vt_rec_note[i] - (int32_t)tonic;
+            t.off[i] = (int8_t)vt_clamp(o, -60, 60);
+            t.len[i] = vt_rec_len[i];
+            n++;
+        }
+    if (!n) { vt_toast("NO THEME HEARD"); return; }
+    t.spb = vt_rec_spb;
+    t.minor = sc->minor;
+    t.on = 1;
+    g.theme = t;
+    vt_take_code(g.code, vt_seq_playing);
+    vt_toast("THEME KEPT");
+    g_dirty |= D_KNOBS;
 }
 
 static void vt_perf_key(uint32_t k, uint32_t down)
@@ -633,7 +736,8 @@ static void vt_app_step(void)
         if (down >> k & 1u) {
             if (sel) {
                 g_sel_used = 1;
-                if (k < 6u) vt_perf_key(k, 1);
+                if (g_page == PG_TABS && k >= 19u && k < 23u) vt_tabset_keep(k - 19u);
+                else if (k < 6u) vt_perf_key(k, 1);
                 else if (k == 6u) { gp->rep_on ^= 1u; vt_toast(gp->rep_on ? "REPEAT: ON" : "REPEAT: OFF"); g_dirty |= D_KNOBS; }
                 else if (k < 19u) vt_toggle_tab(k - 7u);
                 else if (k < 25u) {
@@ -641,10 +745,14 @@ static void vt_app_step(void)
                     for (i = 0; i < VT_NPRESETS && VT_PRESETS[i].model != m; i++) {}
                     vt_load_preset(i);
                     vt_toast(VT_MODEL_NAMES[m]);
-                }
+                } else if (k == 25u) vt_set_hold(!vt_hold);
+                else vt_tap(now);
                 g_held[k] = 0;
             } else if (g_page == PG_TABS && k >= 7u && k < 19u) {
                 vt_toggle_tab(k - 7u);
+                g_held[k] = 0;
+            } else if (g_page == PG_TABS && k >= 19u && k < 23u) {
+                vt_tabset_use(k - 19u);
                 g_held[k] = 0;
             } else if (g_page == PG_CODE) {      /* the CODE page: a key types the key place (as a major key) */
                 uint32_t pc = (53u + k) % 12u;
@@ -751,7 +859,10 @@ static void vt_app_step(void)
         }
         g_dirty |= D_ALL;
     }
-    if (b & (1u << BTN_REC)) {
+    if ((b & (1u << BTN_REC)) && sel) {
+        g_sel_used = 1;
+        vt_theme_rec();
+    } else if (b & (1u << BTN_REC)) {
         uint32_t slot = g.book_sel;
         if (g_page != PG_BOOK) {
             for (slot = 0; slot < VT_NBOOK && g.book[slot]; slot++) {}
@@ -852,6 +963,13 @@ static void vt_app_step(void)
         g_dirty |= D_ALL;
     }
     if (g_save_pending && !vt_seq_playing) vt_save_flash();
+    {   /* the THEME recorder: say when it starts; take the two bars when it ends */
+        static uint8_t last_rec;
+        uint32_t rs = vt_rec_state;
+        if (rs == 2u && last_rec != 2u) vt_toast("THEME: RECORDING");
+        if (rs == 3u) { vt_rec_state = 0; vt_theme_take(); rs = 0; }
+        last_rec = (uint8_t)rs;
+    }
 
     /* 5) the screen: only what changed */
     if (vt_seq_playing && !g_was_playing) {
@@ -910,10 +1028,10 @@ static void vt_app_step(void)
         fm1_led_key(BTN_ENV, g_page == PG_TOUCH);
         fm1_led_key(BTN_LFO, g_page == PG_VIB);
         fm1_led_key(BTN_SEQ, g_page == PG_BAND || g_page == PG_MIX || g_page == PG_BOOK || g_page == PG_CODE);
-        fm1_led_key(BTN_ARP, g_page == PG_REPEAT || gp->rep_on);
+        fm1_led_key(BTN_ARP, g_page == PG_REPEAT || gp->rep_on || g.count_in);
         fm1_led_key(BTN_GLO, g_page == PG_GLOBAL);
-        fm1_led_key(BTN_REC, g_page == PG_BOOK);
-        fm1_led_key(BTN_SEL, vt_p.scoop || g_moves);
+        fm1_led_key(BTN_REC, g_page == PG_BOOK || (vt_rec_state == 2u && (vt_seq_step & 3u) < 2u) || vt_rec_state == 1u);
+        fm1_led_key(BTN_SEL, vt_p.scoop || g_moves || vt_hold);
         fm1_led_key(BTN_OCT_DOWN, g.oct < 0);
         fm1_led_key(BTN_OCT_UP, g.oct > 0);
         fm1_led_key(BTN_SAVE, g_save_pending);
@@ -1011,6 +1129,13 @@ WASM_EXPORT uint32_t wasm_get(uint32_t id)
     case 29: return g.start_quiet;
     case 30: return VT_NTABS;
     case 31: return VT_NWAVES;
+    case 33: return vt_hold;
+    case 34: return vt_rec_state;
+    case 35: return g.count_in;
+    case 36: return g.theme.spb != 0;
+    case 37: return g.theme.on;
+    case 38: case 39: case 40: case 41: return g.tabset[id - 38u];
+    case 42: return vt_seq_count;
     case 32: { int32_t bar = vt_cur_bar(); if (bar < 0) return 255u; { uint32_t st = vt_seq_step % sc->spb, half = st >= sc->spb / 2u && sc->chord[bar][1] != NO; return sc->chord[bar][half]; } }
     default: return 0;
     }
@@ -1032,7 +1157,7 @@ WASM_EXPORT void wasm_knob_set(uint32_t page, uint32_t k, uint32_t v)
         uint32_t pg = g_page;
         g_page = (uint8_t)(page % PG_COUNT);
         if (kn->kind == K_BPM) { *kn->p = (uint8_t)(v < 40u ? 0u : v > 200u ? 200u : v); g_dirty |= D_KNOBS; }
-        else if (kn->kind == K_STYLE || kn->kind == K_KEY) { *kn->p = (uint8_t)(v + 1u); vt_turn_knob(k & 3u, -1); }
+        else if (kn->kind == K_STYLE || kn->kind == K_KEY || kn->kind == K_THEME) { *kn->p = (uint8_t)(v + 1u); vt_turn_knob(k & 3u, -1); }
         else { *kn->p = (uint8_t)(v > vt_kind_max(kn->kind) ? vt_kind_max(kn->kind) : v); g_dirty |= D_KNOBS | D_MAIN; }
         g_page = (uint8_t)pg;
     }
@@ -1114,6 +1239,21 @@ WASM_EXPORT void wasm_note_q(uint32_t on, uint32_t q) { if (q >= 24u && q <= 240
 WASM_EXPORT void wasm_press(uint32_t v) { ((vt_params_t *)&vt_p)->live_press = (uint8_t)(v > 127u && v != 255u ? 127u : v); }
 WASM_EXPORT void wasm_wobble_hold(int32_t cents) { vt_wobble_hold = vt_clamp(cents, -200, 200) * 64 / 100; }
 WASM_EXPORT void wasm_wobble_kick(int32_t n) { vt_wobble_kick += n; }
+WASM_EXPORT void wasm_hold(uint32_t on) { vt_set_hold(on); }
+WASM_EXPORT void wasm_tap(void) { vt_tap(fm1_ms); }
+WASM_EXPORT void wasm_theme_rec(void) { vt_theme_rec(); }
+WASM_EXPORT void wasm_theme_forget(void) { vt_theme_clear(&g.theme); vt_recode(); g_dirty |= D_KNOBS; }
+WASM_EXPORT void wasm_tabset_use(uint32_t i) { vt_tabset_use(i & 3u); }
+WASM_EXPORT void wasm_tabset_keep(uint32_t i) { vt_tabset_keep(i & 3u); }
+/* the ribbon: a finger's pitch in 1/1024 semitone (MIDI note x 1024); on 0 lets go */
+static uint32_t g_ribbon_q;
+WASM_EXPORT void wasm_ribbon(uint32_t on, int32_t p)
+{
+    p = vt_clamp(p, 24 * 1024, 108 * 1024);
+    if (!on) { if (vt_ribbon >= 0) { vt_ribbon = -1; vt_live_note(0, g_ribbon_q); } return; }
+    if (vt_ribbon < 0) { g_ribbon_q = (uint32_t)(p + 256) / 512u; vt_ribbon = p; vt_live_note(1, g_ribbon_q); }
+    else vt_ribbon = p;
+}
 WASM_EXPORT void wasm_knee(uint32_t v) { gp->knee = (uint8_t)(v > 127u ? 127u : v); g_dirty |= D_KNOBS; }
 WASM_EXPORT uint8_t *wasm_store_ptr(void) { return (uint8_t *)&g; }
 WASM_EXPORT uint32_t wasm_store_size(void) { return sizeof g; }
@@ -1122,6 +1262,7 @@ WASM_EXPORT void wasm_store_loaded(void)
     if (g.version != VT_STORE_VERSION || g.preset >= VT_NPRESETS) vt_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
+    g.count_in &= 1u; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
     g_dirty = D_ALL;
     g_rng ^= (uint32_t)g.code * 2654435761u + fm1_ms;
     if (!g_rng) g_rng = 0x2545F491u;

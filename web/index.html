@@ -29,11 +29,11 @@
   <a class="brand" href="index.html"><img src="icons/icon-192.png" alt="" width="32" height="32"><span>VALVETTE</span></a>
   <span class="hver" title="Beta: not yet tested on an FM-1">v0.1 beta</span>
   <nav aria-label="Site">
-    <a href="index.html" aria-current="page">Studio</a>
+    <a class="wide" href="index.html" aria-current="page">Studio</a>
     <a href="manual.html">Manual</a>
     <a href="cheatsheet.html">Cheat sheet</a>
-    <a href="download.html">Download</a>
-    <a href="https://github.com/sfrey/valvette">GitHub</a>
+    <a class="wide" href="download.html">Download</a>
+    <a class="wide" href="https://github.com/sfrey/valvette">GitHub</a>
   </nav>
 </header>
 
@@ -42,59 +42,83 @@
 <p class="doclinks"><a href="manual.html">Read the manual</a> <a href="cheatsheet.html">Cheat sheet</a> <a href="download.html">Download the firmware</a></p>
 
 <main id="studio">
-  <section class="hero" aria-labelledby="t-unit">
-    <div class="unit">
-      <h1 id="t-unit" class="vh">Valvette</h1>
+  <section class="inst" aria-labelledby="t-unit">
+    <h1 id="t-unit" class="vh">Valvette</h1>
+    <div class="ipanel">
       <figure class="screen">
         <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1 screen"></canvas>
       </figure>
-      <p id="caption" class="caption" aria-live="polite"></p>
-      <p id="sr" class="vh" aria-live="polite"></p>
-      <div class="start" id="start-card">
-        <p class="ver">Valvette v0.1 beta</p>
-        <p>Valvette is a singing tube keyboard, inspired by Georges Jenny's Ondioline. Play it with your whole hand: press into a key to swell, push sideways to wobble. A little dance band plays along.</p>
-        <button type="button" id="btn-start" class="big">Start the sound</button>
-        <p class="small">Browsers need one click before they make sound.</p>
+      <div class="knobs" id="knobs" role="group" aria-label="The FM-1's four knobs (what they do changes with the page)"></div>
+      <div class="encs" id="encs" role="group" aria-label="The FM-1's other three knobs"></div>
+      <div class="fmbtns" id="fmbtns" role="group" aria-label="The FM-1's buttons"></div>
+    </div>
+    <p id="caption" class="caption" aria-live="polite"></p>
+    <p id="sr" class="vh" aria-live="polite"></p>
+    <div class="playarea">
+      <div class="pbar">
+        <label class="knee" for="knee"><span>Knee</span>
+          <input type="range" id="knee" min="0" max="127" step="1" aria-describedby="knee-help"></label>
+        <button type="button" id="btn-hold" aria-pressed="false" aria-describedby="hold-help">Hold</button>
+        <button type="button" id="btn-wobble" aria-describedby="wob-help">Wobble</button>
       </div>
-
-      <div class="transport" role="group" aria-label="The band">
-        <button type="button" id="btn-play" class="big" aria-pressed="false">Play</button>
-        <button type="button" id="btn-new">A new tune</button>
-        <button type="button" id="btn-rec" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="lbl">Record an MP3</span></button>
-        <label class="inline"><span class="vh">Recording format</span>
-          <select id="recfmt"><option value="mp3">MP3</option><option value="wav">WAV</option></select></label>
-        <div class="meter" id="meter" role="presentation"><div></div></div>
-      </div>
-
-      <div class="coderow">
-        <label for="code">Tune code</label>
-        <input id="code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-describedby="code-help">
-        <button type="button" id="btn-load">Play this code</button>
-        <button type="button" id="btn-share">Copy a link</button>
-        <p id="code-help" class="small">Seven characters, like C42-7ABQ: the key, the style, the tempo, then the tune itself. The same code plays the same tune on every Valvette.</p>
-      </div>
-      <dl class="facts">
-        <div><dt>Style</dt><dd id="f-style">-</dd></div>
-        <div><dt>Key</dt><dd id="f-key">-</dd></div>
-        <div><dt>Tempo</dt><dd id="f-bpm">-</dd></div>
-        <div><dt>Now</dt><dd id="f-where">-</dd></div>
-        <div><dt>Chord</dt><dd id="f-chord">-</dd></div>
-      </dl>
+      <div id="ribbon" class="ribbon" role="application" aria-roledescription="ribbon" aria-label="Ribbon: slide a finger along it for a continuous glide" aria-describedby="ribbon-help"></div>
+      <div id="kbd" class="kbd" tabindex="0" role="application" aria-roledescription="keyboard" aria-describedby="kbd-help"></div>
+    </div>
+    <div class="start" id="start-card">
+      <p class="ver">Valvette v0.1 beta</p>
+      <p>A singing tube keyboard, inspired by Georges Jenny's Ondioline. Press into a key to swell, push sideways to wobble. A little dance band plays along.</p>
+      <button type="button" id="btn-start" class="big">Start the sound</button>
+      <p class="small">Browsers need one click before they make sound.</p>
     </div>
   </section>
+  <div class="helps small">
+    <p id="kbd-help">Keys: press one and slide your finger up it to press harder (the tone swells and brightens), or push sideways to bend it, as the Ondioline's sprung keys do. Let go and it springs back. With a computer keyboard: A W S E D F T G Y H U J K for the keys, Z and X for the octave, the arrow keys to press and bend while a key is held.</p>
+    <p id="ribbon-help">Ribbon (the strip above the keys): touch it and slide for one unbroken glide, like the ribbon of the Ondes Martenot, the Ondioline's French cousin. It covers the same notes as the keys below it.</p>
+    <p><span id="knee-help">Knee: the volume swell under the keyboard.</span> <span id="hold-help">Hold: a note you let go of keeps sounding until you play the next one (on the FM-1: SEL + F#5).</span> <span id="wob-help">Wobble: flick the key, a little sprung vibrato.</span></p>
+  </div>
 
-  <section aria-labelledby="t-fm">
-    <h2 id="t-fm">The FM-1's controls</h2>
-    <p class="small">The same buttons and knobs as on the FM-1, for learning it or for playing it here the same way.</p>
-    <div class="fm">
-      <div class="knobs" id="knobs"></div>
-      <div class="encs" id="encs"></div>
-      <div class="fmbtns" id="fmbtns"></div>
+  <section class="hero" aria-labelledby="t-tune">
+    <h2 id="t-tune">The tune</h2>
+    <div class="transport" role="group" aria-label="The band">
+      <button type="button" id="btn-play" class="big" aria-pressed="false">Play</button>
+      <button type="button" id="btn-new">A new tune</button>
+      <button type="button" id="btn-rec" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="lbl">Record an MP3</span></button>
+      <label class="inline"><span class="vh">Recording format</span>
+        <select id="recfmt"><option value="mp3">MP3</option><option value="wav">WAV</option></select></label>
+      <div class="meter" id="meter" role="presentation"><div></div></div>
+    </div>
+    <div class="coderow">
+      <label for="code">Tune code</label>
+      <input id="code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-describedby="code-help">
+      <button type="button" id="btn-load">Play this code</button>
+      <button type="button" id="btn-share">Copy a link</button>
+      <p id="code-help" class="small">Seven characters, like C42-7ABQ: the key, the style, the tempo, then the tune itself. The same code plays the same tune on every Valvette.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Style</dt><dd id="f-style">-</dd></div>
+      <div><dt>Key</dt><dd id="f-key">-</dd></div>
+      <div><dt>Tempo</dt><dd id="f-bpm">-</dd></div>
+      <div><dt>Now</dt><dd id="f-where">-</dd></div>
+      <div><dt>Chord</dt><dd id="f-chord">-</dd></div>
+    </dl>
+    <div class="extras">
+      <div class="xbox">
+        <h3>Tempo</h3>
+        <p><button type="button" id="btn-tap">Tap the tempo</button> <button type="button" id="btn-auto">The tune's own tempo</button></p>
+        <label class="chk"><input type="checkbox" id="countin"> A bar of clicks before the band starts (count-in)</label>
+        <p class="small">Tap four times or more, on the beat. On the FM-1: SEL + G5.</p>
+      </div>
+      <div class="xbox">
+        <h3>Your theme</h3>
+        <p><button type="button" id="btn-theme" aria-pressed="false">Record a theme</button> <button type="button" id="btn-theme-forget">Forget it</button></p>
+        <label class="chk"><input type="checkbox" id="theme-on"> Every tune begins its A sections with my theme</label>
+        <p class="small" id="theme-state">Press Record a theme and play two bars from the next bar line (the band starts if it is stopped). Every A section of the tune then begins with your two bars, in the tune's key. On the FM-1: SEL + REC.</p>
+      </div>
     </div>
   </section>
 
   <section aria-labelledby="t-play">
-    <h2 id="t-play">Play it</h2>
+    <h2 id="t-play">The sound you play</h2>
     <div class="row">
       <div class="field">
         <span class="lab" id="l-model">Model</span>
@@ -105,24 +129,12 @@
         <select id="preset"></select>
       </div>
     </div>
-    <div class="playarea">
-      <div class="knee">
-        <label for="knee">Knee</label>
-        <input type="range" id="knee" min="0" max="127" step="1" orient="vertical" aria-describedby="knee-help">
-        <p id="knee-help" class="small">The knee lever: the volume swell under the keyboard.</p>
-      </div>
-      <div class="keys-wrap">
-        <div id="kbd" class="kbd" tabindex="0" role="application" aria-roledescription="keyboard" aria-describedby="kbd-help"></div>
-        <p id="kbd-help" class="small">Press a key and slide your finger up it to press harder (the tone swells and brightens), or push sideways to bend it, as the Ondioline's sprung keys do. Let go and it springs back. With a computer keyboard: A W S E D F T G Y H U J K for the keys, Z and X for the octave, the arrow keys to press and bend while a key is held.</p>
-      </div>
-      <div class="wob">
-        <button type="button" id="btn-wobble">Wobble</button>
-        <p class="small">Flick the key: a little sprung vibrato.</p>
-      </div>
-    </div>
     <h3>Tabs <small id="tabs-count"></small></h3>
     <p class="small">The tone tabs, like the stops on an organ. Up to six at once: each one shapes the tone, and the level stays even.</p>
     <div class="tabs" id="tabs"></div>
+    <h4 class="lab" id="l-sets">Tab sets</h4>
+    <p class="small">Keep four favourite combinations of tabs and switch between them in one touch. On the FM-1's TABS page: C5 to D#5 recall a set, SEL + the same key keeps one.</p>
+    <div class="sets" id="sets" role="group" aria-labelledby="l-sets"></div>
     <h3>Moves</h3>
     <div class="moves" id="moves"></div>
   </section>

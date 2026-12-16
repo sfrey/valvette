@@ -56,7 +56,6 @@ def main():
                   ".cheat th,.cheat td{border:1px solid var(--line);padding:6px 8px;text-align:left}"
                   ".cheat h1{font-size:18px}\n</style>")
     h = h.replace('src="icons/icon-192.png"', f'src="{icon}"')
-    h = re.sub(r'\s*<nav aria-label="Site">.*?</nav>', "", h, flags=re.S)
     h = h.replace("</main>", f"""  <section class="panel cheat" aria-labelledby="t-cheat">
     <details>
       <summary><h2 id="t-cheat">On the FM-1 itself</h2></summary>

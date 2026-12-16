@@ -15,6 +15,7 @@ A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not y
 | hold OCT+ | a new tune, a new style, a new sound |
 | OCT− / OCT+ (tap) | the octave |
 | REC | keep this tune in the songbook |
+| SEL + REC | record a theme: two bars from the next bar line open every A section |
 | SAVE | save settings and the songbook |
 | SEL (tap) | what is playing; tap twice: processor load |
 
@@ -30,11 +31,12 @@ A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not y
 
 Tabs: up to six at once, and the level stays even. On the TABS page (HOME twice) no SEL is needed.
 
-| C5 | C#5 | D5 | D#5 | E5 | F5 |
-| --- | --- | --- | --- | --- | --- |
-| SALON | CABARET | ORCHESTRA | PIANO TOP | QUARTER | SPACE AGE |
+| C5 | C#5 | D5 | D#5 | E5 | F5 | F#5 | G5 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SALON | CABARET | ORCHESTRA | PIANO TOP | QUARTER | SPACE AGE | HOLD (on/off) | TAP tempo |
 
-QUARTER: the keys step by quarter tones.
+QUARTER: the keys step by quarter tones. On the TABS page, C5 … D#5 recall tab sets 1 to 4 and SEL + C5 … D#5 keep
+the tabs now as a set.
 
 ## Pages
 
@@ -50,7 +52,7 @@ QUARTER: the keys step by quarter tones.
 | SEQ ×2 | MIX | LEAD, BASS, CHORDS, DRUMS |
 | SEQ ×3 | SONGBOOK | SLOT, -, -, EMPTY (4 clicks) |
 | SEQ ×4 | CODE | PLACE, CHARACTER (PLAY plays it) |
-| ARP | REPEAT | REPEAT, RATE |
+| ARP | MORE | REPEAT, RATE, COUNT-IN, THEME |
 | GLO | GLOBAL | MIDI, FEEL, START, NEXT |
 
 ## Styles
@@ -66,5 +68,7 @@ LEAD: TUNE (Valvette plays the tune), SOLO (you do), CALL (two bars each).
 
 Aftertouch = press · pitch bend = wobble · CC 1 / 11 = knee · CC 76 = hand vibrato · CC 80 = percussion ·
 CC 5 = glide · CC 123 = all notes off.
+
+Studio extras: a ribbon above the keys for one unbroken glide, Hold, Tap, tab sets, Record a theme.
 
 Studio: [sfrey.github.io/valvette](https://sfrey.github.io/valvette/) · Manual: [manual](manual.html)

@@ -11,6 +11,7 @@
  *   build/host/vt_lab score CODE                        the score as text
  *   build/host/vt_lab codes                             the code text round-trips, one place at a time
  *   build/host/vt_lab tunes                             compose many codes: checks, no sound
+ *   build/host/vt_lab theme                             a played THEME opens every A section, in every key and style
  * KEY=VALUE after the others sets a parameter (vt_params_t) by name. */
 #define main app_host_main
 #include "valvette.c"
@@ -282,6 +283,37 @@ int main(int argc, char **argv)
                     n++;
                 }
         printf("%u tunes composed, %u bad\n", n, bad);
+        return bad ? 1 : 0;
+    } else if (!strcmp(argv[1], "theme")) {
+        static const uint8_t A_STARTS[6] = {0, 8, 24, 32, 40, 56};
+        static const int8_t OFF[5] = {0, 4, 7, 12, 7};
+        static const uint8_t AT[5] = {0, 4, 8, 12, 16}, LEN[5] = {4, 4, 4, 4, 16};
+        uint32_t ks, st, n = 0, bad = 0, i, a;
+        lab_setup(0);
+        vt_theme_clear(&vt_theme);
+        for (i = 0; i < 5u; i++) { vt_theme.off[AT[i]] = OFF[i]; vt_theme.len[AT[i]] = LEN[i]; }
+        vt_theme.spb = 16; vt_theme.on = 1;
+        for (ks = 0; ks < 24u; ks++)
+            for (st = 0; st < ST_COUNT; st++) {
+                const vt_score_t *sc = &vt_scores[0];
+                vt_compose(&vt_scores[0], vt_code_make(ks, st, 7u, ks * 911u + st), LM_TUNE);
+                for (a = 0; a < 6u; a++) {
+                    uint32_t s0 = (VT_INTRO + A_STARTS[a]) * sc->spb, found = 0, j, first = sc->mel[s0];
+                    for (j = 0; j < 2u * sc->spb; j++) if (sc->mel[s0 + j]) found++;
+                    if (found != 5u || !first) { if (bad++ < 6) printf("style %u key %u A%u: %u notes, not the 5 of the theme\n", st, ks, a, found); continue; }
+                    for (i = 0; i < 5u; i++) {
+                        uint32_t at = AT[i] * sc->spb / 16u, m = sc->mel[s0 + at];
+                        uint32_t want = (uint32_t)(OFF[i] + 12) % 12u;
+                        if (sc->minor && want == 4u) want = 3u;   /* (a major theme in a minor tune: a minor 3rd) */
+                        if (!m || (m + 120u - first) % 12u != want || m < 40u || m > 90u) {
+                            if (bad++ < 6) printf("style %u key %u A%u: note %u is %u\n", st, ks, a, i, m);
+                        }
+                    }
+                }
+                n++;
+            }
+        vt_theme.on = 0;
+        printf("%u tunes with a theme, %u bad\n", n, bad);
         return bad ? 1 : 0;
     } else return 2;
     return 0;
