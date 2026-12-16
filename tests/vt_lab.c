@@ -84,13 +84,15 @@ static void lab_overrides(void)
         {"room", offsetof(vt_params_t, room)}, {"echo", offsetof(vt_params_t, echo)}, {"tube", offsetof(vt_params_t, tube)},
         {"speaker", offsetof(vt_params_t, speaker)}, {"bright", offsetof(vt_params_t, bright)}, {"vowel", offsetof(vt_params_t, vowel)},
         {"press", offsetof(vt_params_t, press)}, {"knee", offsetof(vt_params_t, knee)}, {"lead", offsetof(vt_params_t, lvl_lead)},
-        {"bass", offsetof(vt_params_t, lvl_bass)}, {"chords", offsetof(vt_params_t, lvl_chords)}, {"drums", offsetof(vt_params_t, lvl_drums)}, {"livepress", offsetof(vt_params_t, live_press)}};
+        {"bass", offsetof(vt_params_t, lvl_bass)}, {"chords", offsetof(vt_params_t, lvl_chords)}, {"drums", offsetof(vt_params_t, lvl_drums)}, {"livepress", offsetof(vt_params_t, live_press)}, {"up1", offsetof(vt_params_t, up1)}, {"up2", offsetof(vt_params_t, up2)},
+        {"strike", offsetof(vt_params_t, strike)}};
     int i;
     uint32_t k;
     for (i = 2; i < lab_argc; i++) {
         char *eq = strchr(lab_argv[i], '=');
         if (!eq) continue;
         if (!strncmp(lab_argv[i], "tabs=", 5)) { ((vt_params_t *)&vt_p)->tabs = (uint16_t)strtoul(eq + 1, 0, 16); continue; }
+        if (!strncmp(lab_argv[i], "cut=", 4)) { uint32_t t; for (t = 0; t < 12u; t++) ((vt_params_t *)&vt_p)->tabcut[t] = (uint8_t)atoi(eq + 1); continue; }
         if (!strncmp(lab_argv[i], "mode=", 5)) { vt_lead_mode = (uint8_t)atoi(eq + 1); g.lead_mode = vt_lead_mode; continue; }
         for (k = 0; k < sizeof F / sizeof F[0]; k++)
             if (!strncmp(lab_argv[i], F[k].n, (size_t)(eq - lab_argv[i])) && strlen(F[k].n) == (size_t)(eq - lab_argv[i]))

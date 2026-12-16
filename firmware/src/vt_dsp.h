@@ -62,6 +62,9 @@ typedef struct {
     uint8_t live_press;                         /* 0..127 from the studio or aftertouch; 255: none (the swell plays) */
     uint8_t swell, shake, fall, scoop, echoes, hush;   /* the six moves */
     uint16_t tabs;                              /* the tabs that are on (bit per tab) */
+    uint8_t up1, up2;                           /* OCTAVES: the couplers, an octave and two octaves above */
+    uint8_t strike;                             /* the STRIKE move: every note struck on the wire while held */
+    uint8_t tabcut[12];                         /* how far each tab is pulled: 0 all the way, 64 half, 127 hardly */
 } vt_params_t;
 static volatile vt_params_t vt_p;
 static volatile int32_t vt_wobble_hold;        /* main: the sideways hold of the key (studio drag, pitch bend), 1/64 st */
@@ -119,7 +122,7 @@ static void vt_lead_trigger(uint32_t q, uint32_t legato)
     int32_t p = (int32_t)q * 512;
     v->target = p;
     vt_lead_q_now = q;
-    if (!legato || v->stage == LS_OFF || v->stage == LS_REL || vt_p.perc > 0u || vt_p.rep_on) {
+    if (!legato || v->stage == LS_OFF || v->stage == LS_REL || vt_p.perc > 0u || vt_p.strike || vt_p.rep_on) {
         if (v->stage == LS_OFF || vt_p.glide == 0u) v->pitch = p;
         if (v->stage == LS_OFF) { v->ph = v->ph1 = v->ph2 = 0; v->env = 0; }
         v->stage = LS_ATK;
@@ -237,6 +240,7 @@ static void vt_lead_render(void)
     vt_lead_t *v = &vt_ld;
     const vt_wave_t *w = &VT_WAVES[vt_p.wave % VT_NWAVES];
     const vt_tab_t *tabs[VT_MAXTABS];
+    int32_t tamt[VT_MAXTABS], u1, u2, dtu1, rdtu1 = 0, dtu2, rdtu2 = 0;
     uint32_t ntab = 0, i, k, inc, tabmask = vt_p.tabs;
     int32_t pitch, dt, rdt, dt1, rdt1, dt2, rdt2, duty, lvl, lvl0, dlvl, gain0, dgain;
     int32_t pre = 0, post = 0, s1 = vt_p.sub1 * 190, s2 = vt_p.sub2 * 150;
@@ -247,20 +251,21 @@ static void vt_lead_render(void)
         return;
     }
     for (k = 0; k < VT_NTABS && ntab < VT_MAXTABS; k++)
-        if (tabmask >> k & 1u) tabs[ntab++] = &VT_TABS[k];
+        if (tabmask >> k & 1u) { tamt[ntab] = 128 - (int32_t)(vt_p.tabcut[k] & 127u); tabs[ntab++] = &VT_TABS[k]; }
     if (tabmask >> 2 & 1u) round_a = 26000;     /* CLARINET: the edge stays square */
     v->age++;
 
     /* the envelope */
     lvl0 = v->env;
     if (v->stage == LS_ATK) {
-        uint32_t idx = 5u + (uint32_t)vt_p.atk * 41u / 127u;
+        uint32_t idx = vt_p.strike ? 5u : 5u + (uint32_t)vt_p.atk * 41u / 127u;   /* (struck: at once) */
         int32_t step = (int32_t)(32767u / VT_TAU_BLOCKS[idx]) + 1;
         v->env += step;
         if (v->env >= 32767) { v->env = 32767; v->stage = LS_HOLD; }
     } else if (v->stage == LS_HOLD) {
-        if (vt_p.perc) {                         /* the percussion wire: it dies away while held */
-            uint32_t idx = 50u - (uint32_t)vt_p.perc * 34u / 127u;
+        if (vt_p.perc || vt_p.strike) {          /* the percussion wire: it dies away while held (STRIKE: at least so much) */
+            uint32_t pc = vt_p.strike && vt_p.perc < 90u ? 90u : vt_p.perc;
+            uint32_t idx = 50u - pc * 34u / 127u;
             v->env = (int32_t)(((int64_t)v->env * VT_DECAY_Q16[idx]) >> 16);
             if (v->env < 8) { v->env = 0; v->stage = LS_OFF; }
         }
@@ -336,6 +341,11 @@ static void vt_lead_render(void)
     rdt = (int32_t)(0x40000000u / (uint32_t)dt);
     dt1 = dt >> 1; if (dt1 < 1) dt1 = 1; rdt1 = (int32_t)(0x40000000u / (uint32_t)dt1);
     dt2 = dt >> 2; if (dt2 < 1) dt2 = 1; rdt2 = (int32_t)(0x40000000u / (uint32_t)dt2);
+    /* the octave couplers: squares locked to the note's own phase, an octave and two above (not past ~5 kHz) */
+    u1 = vt_p.up1 * 64; u2 = vt_p.up2 * 48;
+    dtu1 = dt * 2; dtu2 = dt * 4;
+    if (dtu1 >= 16384) u1 = 0; else if (u1) rdtu1 = (int32_t)(0x40000000u / (uint32_t)dtu1);
+    if (dtu2 >= 16384) u2 = 0; else if (u2) rdtu2 = (int32_t)(0x40000000u / (uint32_t)dtu2);
     duty = w->duty;
     if (vt_p.wave % VT_NWAVES == 3u) duty += vt_sin(v->vib_ph) >> 4;   /* VOCAL: the width breathes */
     if (tabmask >> 2 & 1u) duty += (32768 - duty) * 3 / 4;   /* CLARINET */
@@ -394,6 +404,17 @@ static void vt_lead_render(void)
         x -= vt_blep((t - duty) & 0xFFFF, dt, rdt);
         x -= ((2 * duty - 65536) * 32767) >> 16;              /* (no DC) */
         x = (x * (int32_t)w->level) >> 14;
+        if (u1 | u2) {
+            int32_t ta = (int32_t)((v->ph << 1) >> 16), tb = (int32_t)((v->ph << 2) >> 16), qa, qb;
+            if (u1) {
+                qa = (ta < 32768 ? 32767 : -32767) + vt_blep(ta, dtu1, rdtu1) - vt_blep((ta - 32768) & 0xFFFF, dtu1, rdtu1);
+                x += (qa * u1) >> 15;
+            }
+            if (u2) {
+                qb = (tb < 32768 ? 32767 : -32767) + vt_blep(tb, dtu2, rdtu2) - vt_blep((tb - 32768) & 0xFFFF, dtu2, rdtu2);
+                x += (qb * u2) >> 15;
+            }
+        }
         v->round_y += (int32_t)(((int64_t)(x - v->round_y) * round_a) >> 15);
         x = v->round_y;
         if (s1 | s2) {
@@ -405,7 +426,10 @@ static void vt_lead_render(void)
         }
         if (air) x += (vt_noise() * air) >> 12;
         pre += vt_iabs(x) >> 4;
-        for (k = 0; k < ntab; k++) x = vt_tab_run(tabs[k], v->svf[k], x);
+        for (k = 0; k < ntab; k++) {             /* a tab pulled part way: part of its colour */
+            int32_t y2 = vt_tab_run(tabs[k], v->svf[k], x);
+            x = tamt[k] >= 128 ? y2 : x + (((y2 - x) * tamt[k]) >> 7);
+        }
         post += vt_iabs(x) >> 4;
         gain0 += dgain;
         x = (int32_t)(((int64_t)x * gain0) >> 20);

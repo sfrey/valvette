@@ -5,7 +5,7 @@
 (() => {
   const SR = 44100, CHUNK = 512;
   const $ = (id) => document.getElementById(id);
-  const PG = { PLAY: 0, TABS: 1, VOICE: 2, TOUCH: 3, VIB: 4, CAB: 5, BAND: 6, MIX: 7, BOOK: 8, CODE: 9, MORE: 10, GLOBAL: 11 };
+  const PG = { PLAY: 0, TABS: 1, VOICE: 2, TOUCH: 3, VIB: 4, CAB: 5, BAND: 6, MIX: 7, BOOK: 8, CODE: 9, MORE: 10, GLOBAL: 11, OCTAVES: 12 };
   const BTN = { OCT_DOWN: 0, OCT_UP: 1 };
   const STORE_KEY = 'valvette-store-v2';
   const ART = !!window.VALVETTE_ARTIFACT;
@@ -169,12 +169,13 @@ registerProcessor('valvette-out', ValvetteOut);`;
     [`${PG.CAB}-2`]: 'louder is warmer', [`${PG.CAB}-3`]: 'the small cabinet speaker',
     [`${PG.TABS}-0`]: 'the BRIGHT tab\'s edge, and the whole tone\'s', [`${PG.TABS}-1`]: 'the wooden box\'s warmth', [`${PG.TABS}-2`]: 'breath in the tone',
     [`${PG.TABS}-3`]: 'a vowel that opens as you press', [`${PG.PLAY}-1`]: 'how much a fresh note swells in by itself',
+    [`${PG.OCTAVES}-2`]: 'the octave above sounds with every note, as the coupler stops on some Ondiolines did', [`${PG.OCTAVES}-3`]: 'two octaves above',
     [`${PG.MORE}-0`]: 'a held note strums again and again (mandolin)', [`${PG.GLOBAL}-1`]: 'how the sprung key wobbles: loose to tight',
     [`${PG.GLOBAL}-0`]: 'the MIDI channel Valvette listens on and plays on',
   };
   function buildSound() {
     const GROUPS = [
-      [PG.VOICE, 'Voice (EDIT)', [0, 1, 2, 3]], [PG.TABS, 'Tone (HOME twice)', [0, 1, 2, 3]],
+      [PG.VOICE, 'Voice (EDIT)', [0, 1, 2, 3]], [PG.OCTAVES, 'Octave couplers (EDIT twice)', [2, 3]], [PG.TABS, 'Tone (HOME twice)', [0, 1, 2, 3]],
       [PG.TOUCH, 'Touch (ENV)', [0, 1, 2, 3]], [PG.VIB, 'Vibrato (LFO)', [0, 1, 2, 3]],
       [PG.CAB, 'Cabinet (FX)', [0, 1, 2, 3]], [PG.PLAY, 'Press (HOME)', [1]],
       [PG.MORE, 'Repeat (ARP)', [0, 1]], [PG.GLOBAL, 'Global (GLO)', [0, 1]],
@@ -225,25 +226,36 @@ registerProcessor('valvette-out', ValvetteOut);`;
   function afterPreset() { syncSliders(); syncTabs(); facts(true); buildKeys(); }
 
   /* ------------------------------------------------------------------ tabs and moves */
-  const tabEls = [];
+  const tabEls = [], tabAmt = [];
   function buildTabs() {
     const box = $('tabs');
     for (let t = 0; t < get(30); t++) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tab'; b.setAttribute('aria-pressed', 'false');
       b.innerHTML = `<span class="rk" aria-hidden="true"></span><span>${title(text(3, t))}</span>`;
-      b.addEventListener('click', () => { ensureAudio(); ex.wasm_toggle_tab(t); syncTabs(); setTimeout(() => { const tt = text(11); if (/SIX|6/.test(tt)) announce('Six tabs are already down: lift one first.'); }, 30); });
-      box.appendChild(b); tabEls.push(b);
+      b.addEventListener('click', () => { ensureAudio(); if (!(get(8) >> t & 1)) ex.wasm_tabcut_set(t, 0); ex.wasm_toggle_tab(t); syncTabs(); setTimeout(() => { const tt = text(11); if (/SIX|6/.test(tt)) announce('Six tabs are already down: lift one first.'); }, 30); });
+      const w = document.createElement('div'); w.className = 'tabw';
+      const r = document.createElement('input');
+      r.type = 'range'; r.min = 10; r.max = 100; r.step = 5; r.className = 'tabamt';
+      r.setAttribute('aria-label', `${title(text(3, t))}: how far it is pulled`);
+      r.addEventListener('input', () => { ex.wasm_tabcut_set(t, Math.round(127 - +r.value * 127 / 100)); r.setAttribute('aria-valuetext', `${r.value} percent`); });
+      w.appendChild(b); w.appendChild(r); box.appendChild(w); tabEls.push(b); tabAmt.push(r);
     }
   }
   function syncTabs() {
     const m = get(8); let n = 0;
-    tabEls.forEach((b, t) => { const on = !!(m >> t & 1); if (on) n++; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    tabEls.forEach((b, t) => {
+      const on = !!(m >> t & 1); if (on) n++; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const r = tabAmt[t], pct = Math.round((127 - ex.wasm_tabcut(t)) * 100 / 127 / 5) * 5;
+      r.disabled = !on;
+      if (document.activeElement !== r && +r.value !== pct) { r.value = pct; r.setAttribute('aria-valuetext', `${pct} percent`); }
+    });
     $('tabs-count').textContent = `${n} of 6 down`;
   }
   const MOVES = [
     ['Swell', 'the knee, all the way'], ['Shake', 'a wide, fast vibrato'], ['Fall', 'the note falls away'],
-    ['Scoop', 'every note slides up into place (toggle)', true], ['Echoes', 'the echo keeps going'], ['Hush', 'the band steps back']];
+    ['Scoop', 'every note slides up into place (toggle)', true], ['Echoes', 'the echo keeps going'], ['Hush', 'the band steps back'],
+    ['Strike', 'every note struck on the wire, any preset (FM-1: SEL + OCT−)']];
   const moveEls = [];
   function buildMoves() {
     const box = $('moves');
@@ -417,7 +429,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
   kbd.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'z' || key === 'x') { e.preventDefault(); if (!e.repeat) { oct = Math.max(-2, Math.min(2, oct + (key === 'z' ? -1 : 1))); announce(oct ? `Octave ${oct > 0 ? '+' : ''}${oct}` : 'Octave 0'); } return; }
+    if (key === 'z' || key === 'x') { e.preventDefault(); if (!e.repeat) { oct = Math.max(-3, Math.min(3, oct + (key === 'z' ? -1 : 1))); announce(oct ? `Octave ${oct > 0 ? '+' : ''}${oct}` : 'Octave 0'); } return; }
     const arrow = { ArrowUp: [8, 0], ArrowDown: [-8, 0], ArrowLeft: [0, -20], ArrowRight: [0, 20] }[e.key];
     if (arrow) {
       if (!kbdKeys.size) return;

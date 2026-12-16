@@ -28,9 +28,9 @@ static void app_idle(void);
 
 /* ------------------------------------------------------------------------------------------------ state */
 
-enum { PG_PLAY, PG_TABS, PG_VOICE, PG_TOUCH, PG_VIB, PG_CAB, PG_BAND, PG_MIX, PG_BOOK, PG_CODE, PG_REPEAT, PG_GLOBAL, PG_COUNT };
+enum { PG_PLAY, PG_TABS, PG_VOICE, PG_TOUCH, PG_VIB, PG_CAB, PG_BAND, PG_MIX, PG_BOOK, PG_CODE, PG_REPEAT, PG_GLOBAL, PG_OCTAVES, PG_COUNT };
 static const char *const VT_PAGE_NAMES[PG_COUNT] = {
-    "PLAY", "TABS", "VOICE", "TOUCH", "VIBRATO", "CABINET", "BAND", "MIX", "SONGBOOK", "CODE", "MORE", "GLOBAL"};
+    "PLAY", "TABS", "VOICE", "TOUCH", "VIBRATO", "CABINET", "BAND", "MIX", "SONGBOOK", "CODE", "MORE", "GLOBAL", "OCTAVES"};
 
 #define VT_NBOOK 8u
 typedef struct {
@@ -47,7 +47,7 @@ typedef struct {
     uint8_t count_in, pad1, pad2, pad3;
     vt_theme_t theme;                            /* the THEME you played (spb 0: none yet) */
 } vt_store_t;
-#define VT_STORE_VERSION 2u
+#define VT_STORE_VERSION 3u
 #define VT_DICE_BLOB 7u                          /* the start-up dice (blob 7 of NBLOB) */
 
 static vt_store_t g;
@@ -104,6 +104,7 @@ static const vt_knob_t VT_KNOBS[PG_COUNT][4] = {
     {{"PLACE", K_NONE, 0}, {"CHAR", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"REPEAT", K_ONOFF, &g.patch.rep_on}, {"RATE", K_RATE, &g.patch.rep_rate}, {"COUNT-IN", K_ONOFF, &g.count_in}, {"THEME", K_THEME, &g.theme.on}},
     {{"MIDI", K_MIDI, &g.midi_ch}, {"FEEL", K_PCT, &g.feel}, {"START", K_START, &g.start_quiet}, {"NEXT", K_ONOFF, &g.next}},
+    {{"SUB 1", K_PCT, &g.patch.sub1}, {"SUB 2", K_PCT, &g.patch.sub2}, {"8VA", K_PCT, &g.patch.up1}, {"15MA", K_PCT, &g.patch.up2}},
 };
 
 static uint32_t vt_kind_max(uint32_t kind)
@@ -163,6 +164,8 @@ static void vt_apply_params(void)
     p->knee = gp->knee; p->press = gp->press;
     p->rep_on = gp->rep_on; p->rep_rate = gp->rep_rate; p->quarter = gp->quarter;
     p->tabs = gp->tabs;
+    p->up1 = gp->up1; p->up2 = gp->up2;
+    { uint32_t t; for (t = 0; t < 12u; t++) p->tabcut[t] = gp->tabcut[t]; }
     p->lvl_lead = g.lvl_lead; p->lvl_bass = g.lvl_bass; p->lvl_chords = g.lvl_chords; p->lvl_drums = g.lvl_drums;
     p->volume = g.volume;
     p->feel = g.feel;
@@ -317,6 +320,7 @@ static void vt_line2(char *s, uint32_t cap)       /* "MUSETTE  F MINOR" */
 }
 static void vt_draw_main(void)
 {
+    {   uint32_t t; vt_ui_half = 0; for (t = 0; t < 12u; t++) if (gp->tabcut[t] >= 48u) vt_ui_half |= (uint16_t)(1u << t); }
     if (g_page == PG_TABS) { vt_draw_tab_bank(gp->tabs); return; }
     if (g_page == PG_CODE) { vt_draw_code_page(); return; }
     if (g_page == PG_BOOK) {
@@ -488,7 +492,7 @@ static void vt_app_init(void)
     ((vt_params_t *)&vt_p)->live_press = 255;
     if (settings_load(&g, sizeof g) != 0 || g.version != VT_STORE_VERSION || g.preset >= VT_NPRESETS)
         vt_defaults();
-    if (g.oct < -2 || g.oct > 2) g.oct = 0;
+    if (g.oct < -3 || g.oct > 3) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
     g.count_in &= 1u; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
     vt_apply_params();
@@ -585,6 +589,23 @@ static void vt_toggle_tab(uint32_t t)
     g_dirty |= D_MAIN;
 }
 
+/* the TABS page: a key pulls its tab all the way, then half way, then puts it back */
+static void vt_cycle_tab(uint32_t t)
+{
+    char s[32] = "";
+    if (!(gp->tabs >> t & 1u)) { gp->tabcut[t] = 0; vt_toggle_tab(t); return; }
+    if (gp->tabcut[t] < 48u) {
+        gp->tabcut[t] = 64;
+        vt_cat(s, VT_TABS[t].name, sizeof s);
+        vt_cat(s, " HALF", sizeof s);
+        vt_toast(s);
+        g_dirty |= D_MAIN;
+        return;
+    }
+    gp->tabcut[t] = 0;
+    vt_toggle_tab(t);
+}
+
 /* the four tab combinations: a key recalls one, SEL + the key keeps the tabs now */
 static void vt_tabset_use(uint32_t i)
 {
@@ -678,6 +699,7 @@ static void vt_perf_key(uint32_t k, uint32_t down)
     case 3: if (down) { p->scoop ^= 1u; vt_toast(p->scoop ? "SCOOP: ON" : "SCOOP: OFF"); } break;
     case 4: p->echoes = (uint8_t)down; if (down) vt_toast("ECHOES"); break;
     case 5: p->hush = (uint8_t)down; if (down) vt_toast("HUSH: THE BAND STEPS BACK"); break;
+    case 6: p->strike = (uint8_t)down; if (down) vt_toast("STRIKE: ON THE WIRE"); break;
     default: break;
     }
 }
@@ -749,7 +771,7 @@ static void vt_app_step(void)
                 else vt_tap(now);
                 g_held[k] = 0;
             } else if (g_page == PG_TABS && k >= 7u && k < 19u) {
-                vt_toggle_tab(k - 7u);
+                vt_cycle_tab(k - 7u);
                 g_held[k] = 0;
             } else if (g_page == PG_TABS && k >= 19u && k < 23u) {
                 vt_tabset_use(k - 19u);
@@ -810,7 +832,9 @@ static void vt_app_step(void)
         vt_cat(s, " BPM", sizeof s);
         vt_toast(s);
     }
-    if (b & (1u << BTN_OCT_DOWN)) { if (g.oct > -2) g.oct--; vt_toast(g.oct < 0 ? "OCTAVE DOWN" : "OCTAVE"); }
+    if ((b & (1u << BTN_OCT_DOWN)) && sel) { g_sel_used = 1; vt_perf_key(6, 1); }   /* SEL + OCT-: STRIKE while held */
+    else if (b & (1u << BTN_OCT_DOWN)) { if (g.oct > -3) g.oct--; vt_toast(g.oct < 0 ? "OCTAVE DOWN" : "OCTAVE"); }
+    if ((rel & (1u << BTN_OCT_DOWN)) && (g_moves >> 6 & 1u)) vt_perf_key(6, 0);
     if (b & (1u << BTN_OCT_UP)) { g_oct_up_ms = now; g_oct_up_held = 1; g_oct_up_fired = 0; }
     if (g_oct_up_held && ((fm1_in.buttons >> BTN_OCT_UP) & 1u) && !g_oct_up_fired && now - g_oct_up_ms >= 450u) {
         g_oct_up_fired = 1;
@@ -818,14 +842,14 @@ static void vt_app_step(void)
         vt_toast("A NEW TUNE");
     }
     if (rel & (1u << BTN_OCT_UP)) {
-        if (!g_oct_up_fired && g.oct < 2) { g.oct++; vt_toast(g.oct > 0 ? "OCTAVE UP" : "OCTAVE"); }
+        if (!g_oct_up_fired && g.oct < 3) { g.oct++; vt_toast(g.oct > 0 ? "OCTAVE UP" : "OCTAVE"); }
         g_oct_up_held = 0;
     }
     {
         uint32_t pg = g_page;
         if (b & (1u << BTN_HOME)) pg = g_page == PG_PLAY ? PG_TABS : PG_PLAY;
         if (b & (1u << BTN_FX)) pg = PG_CAB;
-        if (b & (1u << BTN_EDIT)) pg = PG_VOICE;
+        if (b & (1u << BTN_EDIT)) pg = g_page == PG_VOICE ? PG_OCTAVES : PG_VOICE;
         if (b & (1u << BTN_ENV)) pg = PG_TOUCH;
         if (b & (1u << BTN_LFO)) pg = PG_VIB;
         if (b & (1u << BTN_SEQ)) pg = g_page == PG_BAND ? PG_MIX : g_page == PG_MIX ? PG_BOOK : g_page == PG_BOOK ? PG_CODE : PG_BAND;
@@ -1026,7 +1050,7 @@ static void vt_app_step(void)
         }
         fm1_led_key(BTN_HOME, g_page == PG_PLAY || g_page == PG_TABS);
         fm1_led_key(BTN_FX, g_page == PG_CAB);
-        fm1_led_key(BTN_EDIT, g_page == PG_VOICE);
+        fm1_led_key(BTN_EDIT, g_page == PG_VOICE || g_page == PG_OCTAVES);
         fm1_led_key(BTN_ENV, g_page == PG_TOUCH);
         fm1_led_key(BTN_LFO, g_page == PG_VIB);
         fm1_led_key(BTN_SEQ, g_page == PG_BAND || g_page == PG_MIX || g_page == PG_BOOK || g_page == PG_CODE);
@@ -1144,6 +1168,7 @@ WASM_EXPORT uint32_t wasm_get(uint32_t id)
     case 37: return g.theme.on;
     case 38: case 39: case 40: case 41: return g.tabset[id - 38u];
     case 42: return vt_seq_count;
+    case 44: return vt_p.strike;
     case 43: return (uint32_t)((vt_ld.wob_x >> 16) + 128);   /* the sprung key now: 0..256, 128 at rest */
     case 32: { int32_t bar = vt_cur_bar(); if (bar < 0) return 255u; { uint32_t st = vt_seq_step % sc->spb, half = st >= sc->spb / 2u && sc->chord[bar][1] != NO; return sc->chord[bar][half]; } }
     default: return 0;
@@ -1248,6 +1273,8 @@ WASM_EXPORT void wasm_note_q(uint32_t on, uint32_t q) { if (q >= 24u && q <= 240
 WASM_EXPORT void wasm_press(uint32_t v) { ((vt_params_t *)&vt_p)->live_press = (uint8_t)(v > 127u && v != 255u ? 127u : v); }
 WASM_EXPORT void wasm_wobble_hold(int32_t cents) { vt_wobble_hold = vt_clamp(cents, -200, 200) * 64 / 100; }
 WASM_EXPORT void wasm_wobble_kick(int32_t n) { vt_wobble_kick += n; }
+WASM_EXPORT uint32_t wasm_tabcut(uint32_t t) { return gp->tabcut[t % 12u]; }
+WASM_EXPORT void wasm_tabcut_set(uint32_t t, uint32_t v) { gp->tabcut[t % 12u] = (uint8_t)(v > 127u ? 127u : v); g_dirty |= D_MAIN; }
 WASM_EXPORT void wasm_hold(uint32_t on) { vt_set_hold(on); }
 WASM_EXPORT void wasm_tap(void) { vt_tap(fm1_ms); }
 WASM_EXPORT void wasm_theme_rec(void) { vt_theme_rec(); }
@@ -1269,7 +1296,7 @@ WASM_EXPORT uint32_t wasm_store_size(void) { return sizeof g; }
 WASM_EXPORT void wasm_store_loaded(void)
 {
     if (g.version != VT_STORE_VERSION || g.preset >= VT_NPRESETS) vt_defaults();
-    if (g.oct < -2 || g.oct > 2) g.oct = 0;
+    if (g.oct < -3 || g.oct > 3) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
     g.count_in &= 1u; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
     g_dirty = D_ALL;

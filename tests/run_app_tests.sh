@@ -41,6 +41,11 @@ for p in 0 6 9 17 20; do
     "$OUT/vt_lab" gesture $p "$OUT/gesture$p.wav" > /dev/null
     run "the hands, preset $p: a swell, a wobble, a legato run, a press and a FALL, clean" python3 tests/vt_analyze.py "$OUT/gesture$p.wav" --check
 done
+"$OUT/vt_lab" gesture 5 "$OUT/couple.wav" up1=127 up2=127 cut=64 > /dev/null
+run "the octave couplers at full, tabs pulled half way: the hands' phrase is clean" python3 tests/vt_analyze.py "$OUT/couple.wav" --check
+"$OUT/vt_lab" gesture 4 "$OUT/strike.wav" strike=1 > /dev/null
+python3 tests/vt_analyze.py "$OUT/strike.wav" --check > "$OUT/strike.txt" || true
+run "STRIKE: every note struck, no clips, no clicks" sh -c "grep -q 'clipped samples 0' '$OUT/strike.txt' && ! grep -q 'click' '$OUT/strike.txt'"
 "$OUT/vt_lab" quiet 0 "$OUT/quiet.wav" > /dev/null
 run "stopped: the instrument is silent (no hum, no DC, no drips above -60 dBFS)" python3 tests/vt_analyze.py "$OUT/quiet.wav" --quiet
 

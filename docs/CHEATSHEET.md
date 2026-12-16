@@ -13,8 +13,9 @@ A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not y
 | PRESETS | the next preset (24) |
 | SELECT | the next model (6) |
 | hold OCT+ | a new tune, a new style, a new sound |
-| OCT− / OCT+ (tap) | the octave |
+| OCT− / OCT+ (tap) | the octave (three each way) |
 | REC | keep this tune in the songbook |
+| SEL + OCT− (hold) | STRIKE: every note struck on the wire |
 | SEL + REC | record a theme: two bars from the next bar line open every A section |
 | SAVE | save settings and the songbook |
 | SEL (tap) | what is playing; tap twice: processor load |
@@ -29,7 +30,7 @@ A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not y
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MUTE | FLUTE | CLAR | OBOE | BSSN | HORN | TRMP | STRG | AH | OO | EE | BRIT |
 
-Tabs: up to six at once, and the level stays even. On the TABS page (HOME twice) no SEL is needed.
+Tabs: up to six at once, and the level stays even. On the TABS page (HOME twice) no SEL is needed, and a key cycles FULL, HALF, OFF.
 
 | C5 | C#5 | D5 | D#5 | E5 | F5 | F#5 | G5 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -45,6 +46,7 @@ the tabs now as a set.
 | HOME | PLAY | KNEE, PRESS, HAND, VOLUME |
 | HOME ×2 | TABS | BRIGHT, BODY, AIR, VOWEL |
 | EDIT | VOICE | WAVE, SUB 1, SUB 2, DRIFT |
+| EDIT ×2 | OCTAVES | SUB 1, SUB 2, 8VA, 15MA (octave couplers) |
 | ENV | TOUCH | ATTACK, PERC, RELEASE, GLIDE |
 | LFO | VIBRATO | HAND, RATE, AUTO, TREMOLO |
 | FX | CABINET | ROOM, ECHO, TUBE, SPEAKER |

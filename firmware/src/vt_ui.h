@@ -130,20 +130,23 @@ static void vt_draw_tube(int32_t x, int32_t y, uint32_t glow)
 }
 
 /* a row of tab rockers: n tabs from first, at (x0, y), each w x h; lit = on */
+static uint16_t vt_ui_half;                     /* the tabs pulled only part way (drawn half filled) */
 static void vt_draw_tab_row(uint32_t mask, uint32_t first, uint32_t n, int32_t x0, int32_t y, int32_t w, int32_t h, int32_t gap,
                             int32_t key_hint)
 {
     uint32_t i;
     for (i = 0; i < n; i++) {
-        uint32_t t = first + i, on = mask >> t & 1u;
+        uint32_t t = first + i, on = mask >> t & 1u, half = on && (vt_ui_half >> t & 1u);
         int32_t x = x0 + (int32_t)i * (w + gap);
         const char *ab = VT_TABS[t].abbr;
-        if (on) cv_rect(x, y, w, h, C_AMBER);
+        if (on && !half) cv_rect(x, y, w, h, C_AMBER);
         else {
-            cv_rect(x, y, w, 1, C_SLATE); cv_rect(x, y + h - 1, w, 1, C_SLATE);
-            cv_rect(x, y, 1, h, C_SLATE); cv_rect(x + w - 1, y, 1, h, C_SLATE);
+            uint16_t c = half ? C_AMBER : C_SLATE;
+            cv_rect(x, y, w, 1, c); cv_rect(x, y + h - 1, w, 1, c);
+            cv_rect(x, y, 1, h, c); cv_rect(x + w - 1, y, 1, h, c);
+            if (half) cv_rect(x, y + h / 2, w, h - h / 2, C_AMBER);   /* half way down */
         }
-        vt_text_c(x + w / 2, y + (key_hint ? 4 : (h - 16) / 2), &FONT_S, ab, on ? C_INK : C_MUTED);
+        vt_text_c(x + w / 2, y + (key_hint ? 4 : (h - 16) / 2), &FONT_S, ab, on && !half ? C_INK : half ? (key_hint ? C_AMBER : C_CREAM) : C_MUTED);
         if (key_hint) {
             static const char *const KEYS[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
             vt_text_c(x + w / 2, y + h - 20, &FONT_S, KEYS[t % 12u], on ? C_INK : C_SLATE);
@@ -212,7 +215,7 @@ static void vt_draw_tab_bank(uint32_t mask)
     uint32_t y0;
     for (y0 = VT_FY0; y0 < VT_FY1; y0 += 60u) {
         vt_strip_begin(y0, VT_FY1 - y0 < 60u ? VT_FY1 - y0 : 60u);
-        vt_text_c(120, 26, &FONT_S, "KEYS C4-B4 SWITCH THE TABS", C_MUTED);
+        vt_text_c(120, 26, &FONT_S, "C4-B4: FULL, HALF, OFF", C_MUTED);
         vt_draw_tab_row(mask, 0, 4, 6, 46, 54, 46, 4, 1);
         vt_draw_tab_row(mask, 4, 4, 6, 97, 54, 46, 4, 1);
         vt_draw_tab_row(mask, 8, 4, 6, 148, 54, 46, 4, 1);

@@ -65,7 +65,10 @@ the level even, so a tab changes the colour, not the loudness.
 | HORN | warm brass | TRUMPET (TRMP) | brassy edge |
 
 Toggle a tab with **SEL + C4 … B4** (C4 is MUTE, C#4 FLUTE, and so on up to B4 BRIGHT). On the TABS page (press HOME
-twice) the keys C4 … B4 toggle tabs without SEL, and the screen shows all twelve with the key for each.
+twice) the keys C4 … B4 work without SEL, and the screen shows all twelve with the key for each. There, a key pulls
+its tab all the way, a second press pulls it only half way (drawn half filled: half its colour), and a third puts it
+back, as the later Ondiolines' sliders could be set part way. In the studio, the slider under each tab sets it
+anywhere from 10 to 100%.
 
 ### Tab sets
 
@@ -103,6 +106,7 @@ Six models, four presets each. **SELECT** steps through the models, **PRESETS** 
 | SEL + F#5 | HOLD on and off: a note you let go of keeps sounding until you play the next one |
 | SEL + G5 | TAP: tap four times or more on the beat to set the band's tempo |
 | SEL + REC | record a THEME (see below) |
+| SEL + OCT− (hold) | STRIKE: every note is struck on the percussion wire while held, whatever the preset |
 
 ## Hold
 
@@ -153,7 +157,7 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | --- | --- |
 | PLAY | the band starts or stops. On the SONGBOOK page: plays the chosen tune. On the CODE page: plays the code you typed |
 | HOME | the PLAY page; press again for the TABS page |
-| EDIT | VOICE: the wave, the sub-octaves, drift |
+| EDIT | VOICE: the wave, the sub-octaves, drift. Press again: OCTAVES, the sub-octaves and the couplers |
 | ENV | TOUCH: attack, percussion, release, glide |
 | LFO | VIBRATO: hand vibrato, rate, machine vibrato, tremolo |
 | FX | CABINET: room, echo, tube, speaker |
@@ -162,7 +166,7 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | GLO | GLOBAL: MIDI channel, FEEL, START, NEXT |
 | REC | keeps the current tune in the songbook (the first empty slot). SEL + REC: record a theme |
 | SAVE | saves your settings and the songbook to flash (when the band is stopped) |
-| OCT− / OCT+ | the octave. Hold OCT+ for half a second: a new tune |
+| OCT− / OCT+ | the octave, three each way (as the Ondioline's register knob stretched its keyboard). Hold OCT+ for half a second: a new tune. SEL + OCT−: STRIKE |
 | SEL (tap) | says what is playing: style, key and tempo. Tap twice: the processor load (CPU now, PK peak, and V, the band voices in use: if the processor runs short, the band gives up voices, down to 6, rather than crackle) |
 
 ## Pages and knobs
@@ -172,6 +176,7 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | PLAY (HOME) | KNEE | PRESS | HAND | VOLUME |
 | TABS (HOME twice) | BRIGHT | BODY | AIR | VOWEL |
 | VOICE (EDIT) | WAVE | SUB 1 | SUB 2 | DRIFT |
+| OCTAVES (EDIT twice) | SUB 1 | SUB 2 | 8VA | 15MA |
 | TOUCH (ENV) | ATTACK | PERC | RELEASE | GLIDE |
 | VIBRATO (LFO) | HAND | RATE | AUTO | TREMOLO |
 | CABINET (FX) | ROOM | ECHO | TUBE | SPEAKER |
@@ -181,6 +186,9 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | CODE (SEQ ×4) | PLACE | CHARACTER | | |
 | MORE (ARP) | REPEAT | RATE | COUNT-IN | THEME |
 | GLOBAL (GLO) | MIDI | FEEL | START | NEXT |
+
+**8VA** and **15MA** are octave couplers, as on some Ondiolines: the octave above, and two octaves above, sound with
+every note, locked to it, for a fuller organ or accordion colour. MUSETTE, HARPSICHORD and MOON CHOIR use them.
 
 The eight **waves** run from ROUND (a soft square, flute-like) through HOLLOW, REED, VOCAL and NASAL (the famous
 nasal tone) to THIN, BUZZ and SHARP. **TUBE** drives the valve harder: louder is warmer. **SPEAKER** is the small
