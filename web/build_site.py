@@ -227,7 +227,7 @@ def page_shell(title: str, active: str, body: str) -> str:
   </nav>
 </div></header>
 <main>{body}</main>
-<footer class="foot"><p>Valvette is free software (GPL-3.0), inspired by Georges Jenny's Ondioline. Source code, issues and releases: <a href="https://github.com/sfrey/valvette">github.com/sfrey/valvette</a>.</p></footer>
+<footer class="foot"><p>Valvette is free software (GPL-3.0), inspired by Georges Jenny's Ondioline, with some ideas from the <a href="https://github.com/MammothCheese/clavioline">CLAVIOLINE firmware</a> by MammothCheese. Source code, issues and releases: <a href="https://github.com/sfrey/valvette">github.com/sfrey/valvette</a>.</p></footer>
 </body>
 </html>
 """
@@ -276,7 +276,7 @@ def main():
       FM-1 firmware and is designed to work with both the original and the newer flash chip. If you try it, back up your
       factory flash first, and please report what happens.</p>
       <a class="dl-btn" href="{FW_URL}">Download valvette.fwsc</a>
-      <p>Identity <code>FM-1_939</code>. Built from source by GitHub Actions, with a build provenance attestation and
+      <p>Identity <code>FM-1_839</code>. Built from source by GitHub Actions, with a build provenance attestation and
       SHA-256 sums on the <a href="{REL_URL}">release page</a>.</p>
     </div>
     <h2>Install</h2>

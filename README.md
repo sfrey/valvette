@@ -74,5 +74,6 @@ one's recordings, samples or artwork, and is not affiliated with anyone who make
 ## Licence and credits
 
 GPL-3.0-only. Built on the Dinghy FM-1 platform (Leo Kuroshita / Hügelton Instruments' Felucca, isod89's SLOOP,
-zvenson, genkigenki), with GAZE-1's FM-1 Live support and 6❄7's sound rules. See `LICENSING.md`. Created by sfrey,
+zvenson, genkigenki), with GAZE-1's FM-1 Live support and 6❄7's sound rules. Several v0.2 ideas were inspired by
+the [CLAVIOLINE firmware for the FM-1](https://github.com/MammothCheese/clavioline) by MammothCheese. See `LICENSING.md`. Created by sfrey,
 with Claude. "M-VAVE" and "FM-1" belong to their owners; Valvette is not made or endorsed by them.

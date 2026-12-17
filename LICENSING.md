@@ -37,6 +37,10 @@ Valvette is inspired by the Ondioline, the electronic keyboard instrument George
 and percussion models). No recordings, samples, schematics, texts or images of the Ondioline are included, and
 Valvette is not affiliated with anyone who makes, sells or restores one.
 
+Several ideas in v0.2 were inspired by the [CLAVIOLINE firmware for the FM-1](https://github.com/MammothCheese/clavioline) by MammothCheese (GPL-3.0): the engine resting in silence, the tube
+curve at twice the rate, a knee lever that speeds up, a fine-tune control, a battery reading, a note's bloom, and a
+sound clip of every preset. Valvette's code for them is its own; none of that firmware's code or tables are copied.
+
 ## Trademarks
 
 "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments; "M-VAVE", "FM-1", "SMK-37" and "MKE-P37"

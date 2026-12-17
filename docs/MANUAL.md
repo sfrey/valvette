@@ -20,7 +20,7 @@ which runs the same code.
 4. **If an install is interrupted,** start it again from the computer: the update loader stays on the FM-1 and
    finishes it. (Holding **OCT−** at power-on is meant to open a USB rescue mode, but on at least one FM-1 it does
    not appear, so the computer is the reliable way.)
-5. Its identity is `FM-1_939`, so it keeps its own settings and does not overwrite another firmware's.
+5. Its identity is `FM-1_839`, so it keeps its own settings and does not overwrite another firmware's.
 6. **Both FM-1 flash chips** (the original and the newer one) are meant to work. If the rescue screen ever says
    UNKNOWN FLASH, settings are kept only until power-off and updates are refused: please report that.
 
@@ -278,4 +278,6 @@ Please report problems, sounds you love, and what happens on your FM-1 at
 
 Valvette is inspired by the Ondioline of Georges Jenny. It is not affiliated with anyone who makes or sells an
 Ondioline. It is built on the Dinghy platform (Felucca, SLOOP, OberVave) and shares its sound rules with 6❄7 and
-GAZE-1. See [LICENSING.md](https://github.com/sfrey/valvette/blob/HEAD/LICENSING.md).
+GAZE-1. Several ideas in v0.2 (the engine resting in silence, the tube at twice the rate, a knee that
+speeds up, TUNE, the battery reading, the note's bloom and the preset clips) were inspired by the [CLAVIOLINE firmware for the FM-1](https://github.com/MammothCheese/clavioline) by MammothCheese, a recreation
+of the Ondioline's rival, the Clavioline. See [LICENSING.md](https://github.com/sfrey/valvette/blob/HEAD/LICENSING.md).

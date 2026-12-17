@@ -5,7 +5,7 @@ Jenny's Ondioline. A browser studio runs the same code.
 to work with both the original and the newer flash chip. Back up your FM-1's factory flash first, and please report
 what happens.
 
-**New identity: `FM-1_939`** (0.1 used FM-1_853, which another firmware already uses). Valvette 0.2 keeps its own
+**New identity: `FM-1_839`** (0.1 used FM-1_853, which another firmware already uses). Valvette 0.2 keeps its own
 settings; saved settings and the songbook start fresh once.
 
 New in 0.2:
@@ -18,11 +18,12 @@ New in 0.2:
 - **The battery reading:** hold HOME for a second.
 - **Notes bloom:** a fresh note starts a little over its held level and settles; struck notes start with a sharp peak.
 - **Hear every preset** on the cheat sheet: a short clip of each, rendered by Valvette's own code.
+- Thanks to the [CLAVIOLINE firmware for the FM-1](https://github.com/MammothCheese/clavioline) by MammothCheese for the inspiration for several of these.
 - Bagpipe is a little less loud, to sit with the other presets.
 
 Also in Valvette (since 0.1): one singing voice played with your hand (press, wobble, the knee), eight waves, twelve
 tabs (half or full), octave couplers, six models and 24 presets, Hold, Strike, tab sets, a band in six styles with
 tune codes, tap tempo and count-in, your own theme, a songbook, and a studio with a ribbon.
 
-Install with the Firmware Hub, M-UPGRADE or `python3 tools/fm1_install.py valvette.fwsc`. Identity `FM-1_939`.
+Install with the Firmware Hub, M-UPGRADE or `python3 tools/fm1_install.py valvette.fwsc`. Identity `FM-1_839`.
 Known issue: on at least one FM-1 the OCT− rescue screen does not appear; install from a computer instead.
