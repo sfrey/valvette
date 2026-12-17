@@ -44,10 +44,10 @@ typedef struct {
     vt_code_t book[VT_NBOOK];
     vt_patch_t patch;
     uint16_t tabset[4];                          /* TABS: four combinations kept (bit 15: kept; 0: empty) */
-    uint8_t count_in, pad1, pad2, pad3;
+    uint8_t count_in, tune, pad2, pad3;          /* tune: 0..100, 50 = A440 (cents + 50) */
     vt_theme_t theme;                            /* the THEME you played (spb 0: none yet) */
 } vt_store_t;
-#define VT_STORE_VERSION 3u
+#define VT_STORE_VERSION 4u
 #define VT_DICE_BLOB 7u                          /* the start-up dice (blob 7 of NBLOB) */
 
 static vt_store_t g;
@@ -64,7 +64,10 @@ static uint32_t g_rng = 0x2545F491u;
 static uint32_t g_idle_ok;
 static int32_t g_drawn_bar = -2;
 static uint32_t g_drawn_glow;
-static uint8_t g_moves;                          /* the moves held (bits), for the lights */
+static uint8_t g_moves;
+static int32_t g_batt_raw = -1;                 /* the battery input, raw (hold HOME to read it) */
+static uint32_t g_home_ms, g_knee_ms;
+static uint8_t g_home_held;                          /* the moves held (bits), for the lights */
 enum { D_BAR = 1, D_MAIN = 2, D_KNOBS = 4, D_ALL = 7 };
 
 static uint32_t vt_rand_m(void)
@@ -89,7 +92,7 @@ static void vt_toast(const char *s)
 
 /* ------------------------------------------------------------------------------------------------ knobs */
 
-enum { K_PCT, K_WAVE, K_STYLE, K_KEY, K_BPM, K_LM, K_ONOFF, K_MIDI, K_RATE, K_SLOT, K_NONE, K_START, K_MODEL, K_THEME };
+enum { K_PCT, K_WAVE, K_STYLE, K_KEY, K_BPM, K_LM, K_ONOFF, K_MIDI, K_RATE, K_SLOT, K_NONE, K_START, K_MODEL, K_THEME, K_TUNE };
 typedef struct { const char *lbl; uint8_t kind; uint8_t *p; } vt_knob_t;
 static const vt_knob_t VT_KNOBS[PG_COUNT][4] = {
     {{"KNEE", K_PCT, &g.patch.knee}, {"PRESS", K_PCT, &g.patch.press}, {"HAND", K_PCT, &g.patch.hand}, {"VOLUME", K_PCT, &g.volume}},
@@ -104,7 +107,7 @@ static const vt_knob_t VT_KNOBS[PG_COUNT][4] = {
     {{"PLACE", K_NONE, 0}, {"CHAR", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"REPEAT", K_ONOFF, &g.patch.rep_on}, {"RATE", K_RATE, &g.patch.rep_rate}, {"COUNT-IN", K_ONOFF, &g.count_in}, {"THEME", K_THEME, &g.theme.on}},
     {{"MIDI", K_MIDI, &g.midi_ch}, {"FEEL", K_PCT, &g.feel}, {"START", K_START, &g.start_quiet}, {"NEXT", K_ONOFF, &g.next}},
-    {{"SUB 1", K_PCT, &g.patch.sub1}, {"SUB 2", K_PCT, &g.patch.sub2}, {"8VA", K_PCT, &g.patch.up1}, {"15MA", K_PCT, &g.patch.up2}},
+    {{"TUNE", K_TUNE, &g.tune}, {"SUB 1", K_PCT, &g.patch.sub1}, {"8VA", K_PCT, &g.patch.up1}, {"15MA", K_PCT, &g.patch.up2}},
 };
 
 static uint32_t vt_kind_max(uint32_t kind)
@@ -116,6 +119,7 @@ static uint32_t vt_kind_max(uint32_t kind)
     case K_BPM: return 200u;
     case K_LM: return LM_COUNT - 1u;
     case K_ONOFF: case K_START: case K_THEME: return 1u;
+    case K_TUNE: return 100u;
     case K_MIDI: return 16u;
     case K_RATE: return 3u;
     case K_SLOT: return VT_NBOOK - 1u;
@@ -141,6 +145,12 @@ static void vt_knob_text(uint32_t kind, uint32_t v, char *s)
     case K_LM: vt_cat(s, VT_LM_NAMES[v % LM_COUNT], 12); break;
     case K_ONOFF: vt_cat(s, v ? "ON" : "OFF", 12); break;
     case K_THEME: vt_cat(s, !g.theme.spb ? "NONE" : v ? "ON" : "OFF", 12); break;
+    case K_TUNE: {                                /* "+12 C", "0 C", "-7 C": cents from A440 */
+        char n[6];
+        if (v > 50u) vt_cat(s, "+", 12); else if (v < 50u) vt_cat(s, "-", 12);
+        vt_utoa(n, v > 50u ? v - 50u : 50u - v); vt_cat(s, n, 12); vt_cat(s, " C", 12);
+        break;
+    }
     case K_START: vt_cat(s, v ? "QUIET" : "PLAY", 12); break;
     case K_MIDI: if (!v) vt_cat(s, "OMNI", 12); else vt_utoa(s, v); break;
     case K_RATE: vt_cat(s, RATE[v & 3u], 12); break;
@@ -171,6 +181,11 @@ static void vt_apply_params(void)
     p->feel = g.feel;
     vt_bpm_over = g.bpm_over >= 40u ? g.bpm_over : 0u;
     vt_count_in = g.count_in;
+    {   /* TUNE: cents, and 2^(c/1200) as Q16 for the band (a quadratic: within 0.01 cent over +-50) */
+        int32_t c = (int32_t)(g.tune > 100u ? 100u : g.tune) - 50;
+        vt_tune_c = c;
+        vt_tune_mul = (uint32_t)(65536 + (c * 37856) / 1000 + (c * c * 11) / 1000);
+    }
     vt_lead_mode = g.lead_mode;
 }
 
@@ -231,6 +246,7 @@ static void vt_defaults(void)
     for (i = 0; i < VT_NBOOK; i++) g.book[i] = 0;
     for (i = 0; i < 4u; i++) g.tabset[i] = 0;
     g.count_in = 0;
+    g.tune = 50;
     vt_theme_clear(&g.theme);
     vt_load_preset(0);
 }
@@ -494,7 +510,7 @@ static void vt_app_init(void)
         vt_defaults();
     if (g.oct < -3 || g.oct > 3) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
-    g.count_in &= 1u; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
+    g.count_in &= 1u; if (g.tune > 100u) g.tune = 50; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
     vt_apply_params();
 #if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
     g_rng ^= fm1_ticks();
@@ -546,6 +562,15 @@ static void vt_app_init(void)
     g_dirty = D_ALL;
 }
 
+/* the knee lever by a knob: turned slowly, one fine step a click (for even swells); turned fast, it covers the range quickly */
+static int32_t vt_knee_steps(int32_t e, uint32_t now)
+{
+    uint32_t gap = now - g_knee_ms;
+    int32_t per = gap < 30u ? 8 : gap < 70u ? 4 : gap < 150u ? 2 : 1;
+    g_knee_ms = now;
+    return e * per;
+}
+
 static void vt_turn_knob(uint32_t k, int32_t d)
 {
     const vt_knob_t *kn = &VT_KNOBS[g_page][k];
@@ -554,7 +579,8 @@ static void vt_turn_knob(uint32_t k, int32_t d)
     mx = (int32_t)vt_kind_max(kn->kind);
     v = (int32_t)*kn->p;
     if (kn->kind == K_BPM && v < 40) v = 39;
-    v += d * (mx == 127 ? 3 : 1);
+    if (kn->p == &g.patch.knee) v += vt_knee_steps(d, fm1_ms);   /* (the knee: the faster, the further) */
+    else v += d * (mx == 127 ? 3 : 1);
     if (kn->kind == K_BPM) { if (v < 40) v = 0; else if (v > 200) v = 200; }
     else v = vt_clamp(v, 0, mx);
     if ((uint8_t)v == *kn->p) return;
@@ -730,6 +756,7 @@ static void vt_app_step(void)
             last_ms = now | 1u;
             if (a > 0) avg = avg ? avg + (a * 16 - avg) / 32 : a * 16;
             r = avg / 16;
+            g_batt_raw = r;
             if (usb.config && !usb.suspended) lvl = 4;
             else if (!avg) lvl = -1;
             else {
@@ -847,7 +874,7 @@ static void vt_app_step(void)
     }
     {
         uint32_t pg = g_page;
-        if (b & (1u << BTN_HOME)) pg = g_page == PG_PLAY ? PG_TABS : PG_PLAY;
+        if (b & (1u << BTN_HOME)) { pg = g_page == PG_PLAY ? PG_TABS : PG_PLAY; g_home_ms = now; g_home_held = 1; }
         if (b & (1u << BTN_FX)) pg = PG_CAB;
         if (b & (1u << BTN_EDIT)) pg = g_page == PG_VOICE ? PG_OCTAVES : PG_VOICE;
         if (b & (1u << BTN_ENV)) pg = PG_TOUCH;
@@ -864,6 +891,19 @@ static void vt_app_step(void)
             fm1_live_sr_say(1u, VT_PAGE_NAMES[g_page]);
 #endif
         }
+    }
+    if (g_home_held && !((fm1_in.buttons >> BTN_HOME) & 1u)) g_home_held = 0;
+    if (g_home_held && now - g_home_ms >= 1000u) {   /* HOME held a second: the battery, as the FM-1 reads it */
+        char s[40] = "BATTERY ", n[8];
+        g_home_held = 0;
+        if (g_batt_raw < 0) vt_cat(s, "NOT READ HERE", sizeof s);
+        else {
+            vt_utoa(n, (uint32_t)g_batt_raw); vt_cat(s, n, sizeof s);
+            if (vt_batt == 4) vt_cat(s, " (USB)", sizeof s);
+            else if (vt_batt >= 0) { vt_cat(s, " LEVEL ", sizeof s); vt_utoa(n, (uint32_t)vt_batt); vt_cat(s, n, sizeof s); vt_cat(s, "/3", sizeof s); }
+        }
+        vt_toast(s);
+        g_toast_len = 4000u;
     }
     if (b & (1u << BTN_PLAY)) {
         if (g_page == PG_CODE) {
@@ -916,7 +956,7 @@ static void vt_app_step(void)
          ) != 0) {
         if (sel) {                               /* SEL + PRESETS: the knee lever */
             g_sel_used = 1;
-            gp->knee = (uint8_t)vt_clamp((int32_t)gp->knee + e * 4, 0, 127);
+            gp->knee = (uint8_t)vt_clamp((int32_t)gp->knee + vt_knee_steps(e, now), 0, 127);
             g_dirty |= D_KNOBS;
         } else {
             vt_load_preset((uint32_t)((int32_t)g.preset + e + (int32_t)VT_NPRESETS * 4) % VT_NPRESETS);
@@ -1082,6 +1122,36 @@ static void vt_app_step(void)
 
 /* ------------------------------------------------------------------------------------------------ audio */
 
+/* the rest: after 100 ms with nothing sounding and nothing to do, the engine stops working until a key, a note or the
+ * band wakes it (less battery, and the processor's time for the rest) */
+static uint32_t vt_quiet_blocks;
+static volatile uint8_t vt_resting;
+static uint32_t vt_busy(void)
+{
+    uint32_t i;
+    if (vt_seq_playing || vt_seq_req || vt_evq_r != vt_evq_w || vt_all_off_req || vt_hold_off_req || vt_ribbon >= 0) return 1u;
+    if (vt_ld.stage != LS_OFF) return 1u;
+    for (i = 0; i < VT_NB; i++) if (vt_bv[i].stage != LS_OFF) return 1u;
+    for (i = 0; i < VT_ND; i++) if (vt_dv[i].stage) return 1u;
+    return 0u;
+}
+static uint32_t vt_rest_check(int32_t *out)
+{
+    uint32_t i;
+    if (!vt_resting) return 0u;
+    if (vt_busy()) { vt_resting = 0; vt_quiet_blocks = 0; return 0u; }
+    for (i = 0; i < 2u * VT_BLK; i++) out[i] = 0;
+    return 1u;
+}
+static void vt_rest_note(const int32_t *out)
+{
+    uint32_t i;
+    int32_t pk = 0;
+    for (i = 0; i < 2u * VT_BLK; i++) { int32_t a = out[i] < 0 ? -out[i] : out[i]; if (a > pk) pk = a; }
+    if (pk > 2 || vt_busy()) { vt_quiet_blocks = 0; return; }
+    if (++vt_quiet_blocks >= 276u) vt_resting = 1;   /* 100 ms */
+}
+
 static void app_audio(int32_t *out, uint32_t n)
 {
     uint32_t b, i;
@@ -1089,6 +1159,7 @@ static void app_audio(int32_t *out, uint32_t n)
     uint32_t t0 = fm1_ticks();
 #endif
     for (b = 0; b + VT_BLK <= n; b += VT_BLK) {
+        if (vt_rest_check(out + 2u * b)) continue;
         for (i = 0; i < VT_BLK; i++) { vt_bus[0][i] = 0; vt_bus[1][i] = 0; vt_send[i] = 0; }
         vt_live_block();
         vt_seq_block();
@@ -1097,6 +1168,7 @@ static void app_audio(int32_t *out, uint32_t n)
         vt_drums_render();
         vt_fx_render(out + 2u * b);
         vt_master_render(out + 2u * b);
+        vt_rest_note(out + 2u * b);
     }
 #if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
     {   /* the audio interrupt's load (SEL tapped twice shows it) */
@@ -1169,6 +1241,7 @@ WASM_EXPORT uint32_t wasm_get(uint32_t id)
     case 38: case 39: case 40: case 41: return g.tabset[id - 38u];
     case 42: return vt_seq_count;
     case 44: return vt_p.strike;
+    case 45: return vt_resting;
     case 43: return (uint32_t)((vt_ld.wob_x >> 16) + 128);   /* the sprung key now: 0..256, 128 at rest */
     case 32: { int32_t bar = vt_cur_bar(); if (bar < 0) return 255u; { uint32_t st = vt_seq_step % sc->spb, half = st >= sc->spb / 2u && sc->chord[bar][1] != NO; return sc->chord[bar][half]; } }
     default: return 0;
@@ -1298,7 +1371,7 @@ WASM_EXPORT void wasm_store_loaded(void)
     if (g.version != VT_STORE_VERSION || g.preset >= VT_NPRESETS) vt_defaults();
     if (g.oct < -3 || g.oct > 3) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
-    g.count_in &= 1u; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
+    g.count_in &= 1u; if (g.tune > 100u) g.tune = 50; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
     g_dirty = D_ALL;
     g_rng ^= (uint32_t)g.code * 2654435761u + fm1_ms;
     if (!g_rng) g_rng = 0x2545F491u;

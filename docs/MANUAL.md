@@ -1,11 +1,11 @@
-# Valvette v0.1 beta manual
+# Valvette v0.2 beta manual
 
 Valvette turns the M-VAVE FM-1 into a singing tube keyboard with a little dance band. It is inspired by the
 Ondioline, the electronic keyboard Georges Jenny built in France from the 1940s: one voice, played with the whole
 hand, that can sound like a flute, an oboe, a voice or a banjo. Everything below also works in the browser studio,
 which runs the same code.
 
-> **Beta 0.1.** Valvette has not yet been tested on an FM-1. It runs on the same platform as other FM-1 firmware and
+> **Beta 0.2.** Valvette has not yet been tested on an FM-1. It runs on the same platform as other FM-1 firmware and
 > is designed to work with both the original and the newer flash chip. Flashing custom firmware is at your own risk.
 > Back up first, and please report what happens.
 
@@ -20,7 +20,7 @@ which runs the same code.
 4. **If an install is interrupted,** start it again from the computer: the update loader stays on the FM-1 and
    finishes it. (Holding **OCT−** at power-on is meant to open a USB rescue mode, but on at least one FM-1 it does
    not appear, so the computer is the reliable way.)
-5. Its identity is `FM-1_853`, so it keeps its own settings and does not overwrite another firmware's.
+5. Its identity is `FM-1_939`, so it keeps its own settings and does not overwrite another firmware's.
 6. **Both FM-1 flash chips** (the original and the newer one) are meant to work. If the rescue screen ever says
    UNKNOWN FLASH, settings are kept only until power-off and updates are refused: please report that.
 
@@ -49,6 +49,17 @@ them sideways for a vibrato. Valvette does the same in several ways:
 | **Hand vibrato** | PLAY → HAND | the same | CC 76 |
 
 The hand vibrato starts a moment after the note, as a player's hand does. How loosely the key wobbles is GLOBAL → FEEL.
+
+### The knee by a knob
+
+SEL + PRESETS (and the KNEE knob on the PLAY page) move the knee lever. Turned slowly, each click is one fine step, for
+an even swell; turned quickly, each click goes further, so a fast turn covers the whole range.
+
+### How a note starts
+
+A fresh note starts a little above the level it then holds, and settles, as a valve keyboard's does: gently (about
+2 dB) when played, sharply (about 6 dB, gone in a few hundredths of a second) when struck: with STRIKE, PERC or the
+Piano Top presets. A legato note (a key pressed while another is held) has no new start.
 
 ## Tabs
 
@@ -167,6 +178,7 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | REC | keeps the current tune in the songbook (the first empty slot). SEL + REC: record a theme |
 | SAVE | saves your settings and the songbook to flash (when the band is stopped) |
 | OCT− / OCT+ | the octave, three each way (as the Ondioline's register knob stretched its keyboard). Hold OCT+ for half a second: a new tune. SEL + OCT−: STRIKE |
+| HOME (hold a second) | shows the battery as the FM-1 reads it (a raw number, and the level the battery icon shows), so its thresholds can be checked |
 | SEL (tap) | says what is playing: style, key and tempo. Tap twice: the processor load (CPU now, PK peak, and V, the band voices in use: if the processor runs short, the band gives up voices, down to 6, rather than crackle) |
 
 ## Pages and knobs
@@ -176,7 +188,7 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | PLAY (HOME) | KNEE | PRESS | HAND | VOLUME |
 | TABS (HOME twice) | BRIGHT | BODY | AIR | VOWEL |
 | VOICE (EDIT) | WAVE | SUB 1 | SUB 2 | DRIFT |
-| OCTAVES (EDIT twice) | SUB 1 | SUB 2 | 8VA | 15MA |
+| OCTAVES (EDIT twice) | TUNE | SUB 1 | 8VA | 15MA |
 | TOUCH (ENV) | ATTACK | PERC | RELEASE | GLIDE |
 | VIBRATO (LFO) | HAND | RATE | AUTO | TREMOLO |
 | CABINET (FX) | ROOM | ECHO | TUBE | SPEAKER |
@@ -186,6 +198,9 @@ code does not carry it, so a code you share plays its own melody elsewhere.
 | CODE (SEQ ×4) | PLACE | CHARACTER | | |
 | MORE (ARP) | REPEAT | RATE | COUNT-IN | THEME |
 | GLOBAL (GLO) | MIDI | FEEL | START | NEXT |
+
+**TUNE** tunes everything, the lead and the band, up to 50 cents either way from A440, to play along with a record
+or a piano that is not quite at concert pitch.
 
 **8VA** and **15MA** are octave couplers, as on some Ondiolines: the octave above, and two octaves above, sound with
 every note, locked to it, for a fuller organ or accordion colour. MUSETTE, HARPSICHORD and MOON CHOIR use them.
@@ -240,6 +255,11 @@ or sideways; everything else is below them.
 
 The FM-1 is also a USB audio input on a computer, named "Valvette FM-1". Record it in any audio program, or record in
 the studio with the Record button.
+
+## Saving power
+
+When nothing has sounded for a tenth of a second and the band is stopped, the sound engine rests and does no work
+until a key, a MIDI note or the band wakes it. You hear no difference.
 
 ## Accessibility
 

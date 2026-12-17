@@ -3,6 +3,7 @@
  *
  *   cc -O2 -DDINGHY_HOST -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/vt_lab tests/vt_lab.c -lm
  *   build/host/vt_lab note PRESET NOTE SECS OUT.wav    one note of a preset, held, then let go
+ *   build/host/vt_lab demo PRESET OUT.wav               the cheat sheet's clip of a preset (about 6 s)
  *   build/host/vt_lab gesture PRESET OUT.wav            a phrase played with the hands: swell, wobble, a run, a fall
  *   build/host/vt_lab tabs OUT.wav                      one note through each tab alone, then stacks: level matched?
  *   build/host/vt_lab quiet PRESET OUT.wav              stopped, nothing played: 3 s
@@ -85,7 +86,8 @@ static void lab_overrides(void)
         {"speaker", offsetof(vt_params_t, speaker)}, {"bright", offsetof(vt_params_t, bright)}, {"vowel", offsetof(vt_params_t, vowel)},
         {"press", offsetof(vt_params_t, press)}, {"knee", offsetof(vt_params_t, knee)}, {"lead", offsetof(vt_params_t, lvl_lead)},
         {"bass", offsetof(vt_params_t, lvl_bass)}, {"chords", offsetof(vt_params_t, lvl_chords)}, {"drums", offsetof(vt_params_t, lvl_drums)}, {"livepress", offsetof(vt_params_t, live_press)}, {"up1", offsetof(vt_params_t, up1)}, {"up2", offsetof(vt_params_t, up2)},
-        {"strike", offsetof(vt_params_t, strike)}};
+        {"strike", offsetof(vt_params_t, strike)}, {"air", offsetof(vt_params_t, air)}, {"drift", offsetof(vt_params_t, drift)},
+        {"trem", offsetof(vt_params_t, trem)}, {"body", offsetof(vt_params_t, body)}};
     int i;
     uint32_t k;
     for (i = 2; i < lab_argc; i++) {
@@ -139,6 +141,27 @@ int main(int argc, char **argv)
         lab_render(44100u * 2u);
         lab_write(argv[5]);
         printf("held: %.1f dBFS RMS; after release: %.1f dBFS\n", lab_rms_db(22050, secs * 44100u), lab_rms_db(secs * 44100u + 66150u, lab_n));
+    } else if (!strcmp(argv[1], "demo") && argc >= 4) {   /* the cheat sheet's clip: a short tune, the last note pressed and rocked */
+        static const uint8_t MEL[9] = {67, 72, 74, 76, 74, 72, 69, 71, 72};
+        static const uint8_t LEN[9] = {2, 2, 1, 1, 2, 1, 1, 2, 6};   /* eighths at ~100 bpm (13230 samples) */
+        uint32_t i, t;
+        lab_setup((uint32_t)atoi(argv[2]));
+        lab_render(2205u);
+        for (i = 0; i < 9u; i++) {
+            uint32_t q = (uint32_t)MEL[i] * 2u, len = LEN[i] * 13230u;
+            vt_live_note(1, q);
+            if (i == 8u) {
+                lab_render(len / 3u);
+                for (t = 0; t < 20u; t++) { ((vt_params_t *)&vt_p)->live_press = (uint8_t)(70u + t * 3u); lab_render(len / 60u); }
+                for (t = 0; t < 4u; t++) { vt_wobble_kick += (t & 1u) ? -2 : 2; lab_render(4410u); }
+                lab_render(len / 6u);
+            } else lab_render(len * 7u / 8u);
+            vt_live_note(0, q);
+            lab_render(i == 8u ? 0u : len / 8u);
+        }
+        ((vt_params_t *)&vt_p)->live_press = 255;
+        lab_render(44100u);
+        lab_write(argv[3]);
     } else if (!strcmp(argv[1], "gesture") && argc >= 4) {
         static const uint8_t RUN[8] = {67, 69, 71, 72, 74, 72, 71, 69};
         uint32_t i, t;

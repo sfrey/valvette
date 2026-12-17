@@ -56,6 +56,8 @@ pre {
 }
 pre code { background: none; padding: 0; }
 table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; font-size: 13.5px; }
+.clips audio { width: 100%; min-width: 120px; height: 36px; margin-top: 4px; }
+.clips td { vertical-align: top; }
 th, td {
   text-align: left; padding: 8px 10px; border: 1px solid rgba(255,255,255,0.12);
   vertical-align: top;
@@ -185,7 +187,7 @@ def md_to_html(md: str) -> str:
     close_lists()
     return "\n".join(out)
 
-VERSION = "0.1"   # shown on every page (and in the manual and cheat sheet titles)
+VERSION = "0.2"   # shown on every page (and in the manual and cheat sheet titles)
 
 
 def page_shell(title: str, active: str, body: str) -> str:
@@ -231,6 +233,25 @@ def page_shell(title: str, active: str, body: str) -> str:
 """
 
 
+PRESETS = [("SALON", ["Flute", "Clarinet", "Soft Horn", "Hum"]), ("CABARET", ["Oboe", "Musette", "Torch Voice", "Sax"]),
+           ("ORCHESTRA", ["Strings", "French Horn", "Bassoon", "Trumpet"]),
+           ("PIANO TOP", ["Banjo", "Mandolin", "Harpsichord", "Steel Guitar"]),
+           ("QUARTER", ["Bagpipe", "Drone Reed", "Bent Voice", "Wobble Bell"]), ("SPACE AGE", ["Ether", "Saucer", "Bubble", "Moon Choir"])]
+
+
+def with_clips(h: str) -> str:
+    """the cheat sheet's <!-- clips --> marker: a table of the 24 presets, each with its clip (web/clips, tools/make_clips.sh)"""
+    rows = []
+    for m, (model, names) in enumerate(PRESETS):
+        cells = "".join(f'<td>{n}<br><audio controls preload="none" src="clips/preset{m * 4 + i:02d}.mp3" '
+                        f'aria-label="{n} ({model.title()})"></audio></td>' for i, n in enumerate(names))
+        rows.append(f'<tr><th scope="row">{model}</th>{cells}</tr>')
+    table = ('<table class="clips"><thead><tr><th scope="col">Model</th><th scope="col" colspan="4">Presets</th></tr></thead>'
+             f'<tbody>{"".join(rows)}</tbody></table>')
+    h = h.replace("<p>&lt;!-- clips --&gt;</p>", table).replace("<!-- clips -->", table)
+    return h
+
+
 def main():
     if SITE.exists():
         shutil.rmtree(SITE)
@@ -239,13 +260,15 @@ def main():
         shutil.copy2(WEB / fn, SITE / fn)
     shutil.copytree(WEB / "icons", SITE / "icons")
     shutil.copytree(WEB / "vendor", SITE / "vendor")
+    if (WEB / "clips").is_dir():
+        shutil.copytree(WEB / "clips", SITE / "clips")
     if (WEB / "words").is_dir():
         shutil.copytree(WEB / "words", SITE / "words")
 
     manual_md = (DOCS / "MANUAL.md").read_text(encoding="utf-8")
     cheat_md = (DOCS / "CHEATSHEET.md").read_text(encoding="utf-8")
     (SITE / "manual.html").write_text(page_shell("Manual", "manual", md_to_html(manual_md)), encoding="utf-8")
-    (SITE / "cheatsheet.html").write_text(page_shell("Cheat sheet", "cheatsheet", md_to_html(cheat_md)), encoding="utf-8")
+    (SITE / "cheatsheet.html").write_text(page_shell("Cheat sheet", "cheatsheet", with_clips(md_to_html(cheat_md))), encoding="utf-8")
 
     dl_body = f"""<h1>Download Valvette v{VERSION} beta</h1>
     <div class="card">
@@ -253,7 +276,7 @@ def main():
       FM-1 firmware and is designed to work with both the original and the newer flash chip. If you try it, back up your
       factory flash first, and please report what happens.</p>
       <a class="dl-btn" href="{FW_URL}">Download valvette.fwsc</a>
-      <p>Identity <code>FM-1_853</code>. Built from source by GitHub Actions, with a build provenance attestation and
+      <p>Identity <code>FM-1_939</code>. Built from source by GitHub Actions, with a build provenance attestation and
       SHA-256 sums on the <a href="{REL_URL}">release page</a>.</p>
     </div>
     <h2>Install</h2>

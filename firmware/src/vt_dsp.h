@@ -92,6 +92,8 @@ typedef struct {
     int32_t pitch, target;                       /* 1/1024 semitone (MIDI note x 1024) */
     int32_t env, press_env;                      /* Q15 */
     int32_t press_y, press_y2;                   /* the press's low-pass */
+    int32_t os_x[3], os_yo[3], os_ye;            /* the tube at twice the rate: input history, odd and even outputs */
+    int32_t bloom;                               /* a fresh note starts over its held level, then settles (Q12 extra) */
     uint8_t stage, gated, src;                   /* src: who plays it (0 the keys, 1 the tune) */
     uint32_t age;                                /* blocks since the note began */
     int32_t round_y, bright_y, body_y;
@@ -114,7 +116,9 @@ static uint32_t vt_tune_q;                       /* the tune's note now (quarter
 static volatile uint32_t vt_lead_q_now;          /* what the lead plays (quarter tones), for the key lights */
 static uint32_t vt_rep_steplen = 5000u;          /* samples per sixteenth (the sequencer sets it) */
 static volatile uint8_t vt_hold;                 /* HOLD: a key let go keeps sounding until the next (or HOLD off) */
-static volatile int32_t vt_ribbon = -1;          /* the studio's ribbon: the pitch (1/1024 semitone), -1 when untouched */
+static volatile int32_t vt_ribbon = -1;
+static volatile int32_t vt_tune_c;              /* TUNE: cents, -50..50 (main sets it) */
+static volatile uint32_t vt_tune_mul = 65536u;   /* the same, as a Q16 frequency factor (for the band) */          /* the studio's ribbon: the pitch (1/1024 semitone), -1 when untouched */
 
 static void vt_lead_trigger(uint32_t q, uint32_t legato)
 {
@@ -124,9 +128,15 @@ static void vt_lead_trigger(uint32_t q, uint32_t legato)
     vt_lead_q_now = q;
     if (!legato || v->stage == LS_OFF || v->stage == LS_REL || vt_p.perc > 0u || vt_p.strike || vt_p.rep_on) {
         if (v->stage == LS_OFF || vt_p.glide == 0u) v->pitch = p;
-        if (v->stage == LS_OFF) { v->ph = v->ph1 = v->ph2 = 0; v->env = 0; }
+        if (v->stage == LS_OFF) {
+            uint32_t j;
+            v->ph = v->ph1 = v->ph2 = 0; v->env = 0;
+            for (j = 0; j < 3u; j++) v->os_x[j] = v->os_yo[j] = 0;
+            v->os_ye = 0;
+        }
         v->stage = LS_ATK;
         v->age = 0;
+        v->bloom = vt_p.strike || vt_p.perc > 0u ? 4096 : 1100;   /* struck: ~+6 dB at the start; played: ~+2 dB */
         v->press_env = 32767 - (int32_t)vt_p.press * 180;
         v->rep_acc = 0;
         if (vt_p.scoop) v->scoop = 1100;           /* a quarter step and a bit below, sliding up */
@@ -188,6 +198,14 @@ static inline int32_t vt_svf_step(int32_t *lp, int32_t *bp, int32_t x, int32_t f
     *bp += (f * (hp >> 1)) >> 14;
     *bp = vt_clamp(*bp, -160000, 160000);
     return hp;
+}
+
+/* the tube's curve: y - y^3/3 and a touch of y^2 (even harmonics); louder is warmer */
+static inline int32_t vt_tube_curve(int32_t x, int32_t drive, int32_t mk)
+{
+    int32_t y = vt_clamp((int32_t)(((int64_t)x * drive) >> 12), -32767, 32767), s = (y * y) >> 15;
+    y = y - ((((s * y) >> 15) * 10923) >> 15) + ((s * (int32_t)vt_p.tube) >> 11);
+    return (y * mk) >> 12;
 }
 
 /* one tab, in place: in -> out */
@@ -274,7 +292,7 @@ static void vt_lead_render(void)
             uint32_t per = vt_rep_steplen * DIV[vt_p.rep_rate & 3u];
             if ((vt_p.rep_rate & 3u) == 3u) per = per * 2u / 3u;
             v->rep_acc += VT_BLK;
-            if (v->rep_acc >= per) { v->rep_acc -= per; v->env >>= 2; v->stage = LS_ATK; }
+            if (v->rep_acc >= per) { v->rep_acc -= per; v->env >>= 2; v->stage = LS_ATK; v->bloom = 2400; }
         }
     } else if (v->stage == LS_REL) {
         uint32_t idx = 8u + (uint32_t)vt_p.rel * 44u / 127u;
@@ -336,6 +354,7 @@ static void vt_lead_render(void)
     else v->fall -= v->fall >> 4;
     pitch -= v->fall;
     if (v->scoop) { pitch -= v->scoop; v->scoop -= 3 + (v->scoop >> 7); if (v->scoop < 0) v->scoop = 0; }
+    pitch += vt_tune_c * 1024 / 100;             /* TUNE */
     inc = vt_pitch_inc(pitch);
     dt = (int32_t)(inc >> 16); if (dt < 1) dt = 1;
     rdt = (int32_t)(0x40000000u / (uint32_t)dt);
@@ -358,6 +377,9 @@ static void vt_lead_render(void)
         g = (int32_t)(((int64_t)v->env * v->press_env) >> 15);
         g = (int32_t)(((int64_t)g * (knee * knee * 2 + 30)) >> 15);
         g = (int32_t)(((int64_t)g * trem) >> 15);
+        g = (int32_t)(((int64_t)g * (4096 + v->bloom)) >> 12);   /* the bloom: settles fast when struck, slowly when played */
+        v->bloom -= (vt_p.strike || vt_p.perc > 0u) ? (v->bloom >> 5) + 1 : (v->bloom >> 7) + 1;
+        if (v->bloom < 0) v->bloom = 0;
         g = (int32_t)(((int64_t)g * ((int32_t)vt_p.lvl_lead * vt_p.lvl_lead * 2)) >> 15);
         lvl = g;
         (void)lvl0;
@@ -445,10 +467,18 @@ static void vt_lead_render(void)
         /* the level, then the tube: louder is warmer */
         lvl0 += dlvl;
         x = (int32_t)(((int64_t)x * lvl0) >> 15);
-        y = vt_clamp((int32_t)(((int64_t)x * drive) >> 12), -32767, 32767);
-        s = (y * y) >> 15;                                    /* y^2, Q15 */
-        y = y - ((((s * y) >> 15) * 10923) >> 15) + ((s * (int32_t)vt_p.tube) >> 11);   /* y - y^3 / 3, a touch of even */
-        y = (y * mk) >> 12;
+        {   /* the tube runs at twice the rate, so its harmonics on high notes do not fold back as harsh tones:
+             * the midpoint by a 4-point half-band [-1 9 9 -1]/16, the curve on both, back down by [-1 0 9 16 9 0 -1]/32 */
+            int32_t a = v->os_x[0], b = v->os_x[1], c = v->os_x[2], m, ye, yo;
+            m = (9 * (b + c) - a - x) >> 4;
+            v->os_x[0] = b; v->os_x[1] = c; v->os_x[2] = x;
+            ye = vt_tube_curve(b, drive, mk);
+            yo = vt_tube_curve(m, drive, mk);
+            y = (16 * v->os_ye + 9 * (v->os_yo[1] + v->os_yo[2]) - v->os_yo[0] - yo) >> 5;
+            v->os_yo[0] = v->os_yo[1]; v->os_yo[1] = v->os_yo[2]; v->os_yo[2] = yo;
+            v->os_ye = ye;
+            (void)s;
+        }
         /* the speaker: a small box (no deep bass, no fizz, a little bump in the middle) */
         if (vt_p.speaker) {
             int32_t b;
@@ -514,7 +544,7 @@ static void vt_band_start(vt_bvoice_t *v, uint32_t snd, uint32_t note, uint32_t 
     v->note = (uint8_t)note;
     v->vel = (uint8_t)vel;
     v->pan = (uint8_t)(pan > 64u ? 64u : pan);
-    v->inc = VT_NOTE_INC[note];
+    v->inc = (uint32_t)(((uint64_t)VT_NOTE_INC[note] * vt_tune_mul) >> 16);   /* (TUNE) */
     v->minc = (uint32_t)(((uint64_t)v->inc * s->ratio) >> 8);
     v->tinc = s->twin ? (uint32_t)(((uint64_t)v->inc * (65536u + (uint32_t)s->twin * 9u)) >> 16) : 0u;   /* ~ +0.06 % per step */
     v->idx = (int32_t)s->index * 81;

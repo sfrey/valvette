@@ -1,4 +1,4 @@
-# Valvette v0.1 beta cheat sheet
+# Valvette v0.2 beta cheat sheet
 
 A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not yet tested on an FM-1.
 
@@ -18,6 +18,7 @@ A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not y
 | SEL + OCT− (hold) | STRIKE: every note struck on the wire |
 | SEL + REC | record a theme: two bars from the next bar line open every A section |
 | SAVE | save settings and the songbook |
+| hold HOME | the battery reading |
 | SEL (tap) | what is playing; tap twice: processor load |
 
 ## Hold SEL and press a key
@@ -46,7 +47,7 @@ the tabs now as a set.
 | HOME | PLAY | KNEE, PRESS, HAND, VOLUME |
 | HOME ×2 | TABS | BRIGHT, BODY, AIR, VOWEL |
 | EDIT | VOICE | WAVE, SUB 1, SUB 2, DRIFT |
-| EDIT ×2 | OCTAVES | SUB 1, SUB 2, 8VA, 15MA (octave couplers) |
+| EDIT ×2 | OCTAVES | TUNE (±50 cents), SUB 1, 8VA, 15MA (octave couplers) |
 | ENV | TOUCH | ATTACK, PERC, RELEASE, GLIDE |
 | LFO | VIBRATO | HAND, RATE, AUTO, TREMOLO |
 | FX | CABINET | ROOM, ECHO, TUBE, SPEAKER |
@@ -56,6 +57,12 @@ the tabs now as a set.
 | SEQ ×4 | CODE | PLACE, CHARACTER (PLAY plays it) |
 | ARP | MORE | REPEAT, RATE, COUNT-IN, THEME |
 | GLO | GLOBAL | MIDI, FEEL, START, NEXT |
+
+## Hear the presets
+
+Every preset plays the same short tune, rendered by Valvette's own code (the last note pressed and rocked).
+
+<!-- clips -->
 
 ## Styles
 

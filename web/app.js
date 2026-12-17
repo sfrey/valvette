@@ -169,13 +169,13 @@ registerProcessor('valvette-out', ValvetteOut);`;
     [`${PG.CAB}-2`]: 'louder is warmer', [`${PG.CAB}-3`]: 'the small cabinet speaker',
     [`${PG.TABS}-0`]: 'the BRIGHT tab\'s edge, and the whole tone\'s', [`${PG.TABS}-1`]: 'the wooden box\'s warmth', [`${PG.TABS}-2`]: 'breath in the tone',
     [`${PG.TABS}-3`]: 'a vowel that opens as you press', [`${PG.PLAY}-1`]: 'how much a fresh note swells in by itself',
-    [`${PG.OCTAVES}-2`]: 'the octave above sounds with every note, as the coupler stops on some Ondiolines did', [`${PG.OCTAVES}-3`]: 'two octaves above',
+    [`${PG.OCTAVES}-0`]: 'fine tuning, ±50 cents from A440, for playing along with a record or a piano', [`${PG.OCTAVES}-2`]: 'the octave above sounds with every note, as the coupler stops on some Ondiolines did', [`${PG.OCTAVES}-3`]: 'two octaves above',
     [`${PG.MORE}-0`]: 'a held note strums again and again (mandolin)', [`${PG.GLOBAL}-1`]: 'how the sprung key wobbles: loose to tight',
     [`${PG.GLOBAL}-0`]: 'the MIDI channel Valvette listens on and plays on',
   };
   function buildSound() {
     const GROUPS = [
-      [PG.VOICE, 'Voice (EDIT)', [0, 1, 2, 3]], [PG.OCTAVES, 'Octave couplers (EDIT twice)', [2, 3]], [PG.TABS, 'Tone (HOME twice)', [0, 1, 2, 3]],
+      [PG.VOICE, 'Voice (EDIT)', [0, 1, 2, 3]], [PG.OCTAVES, 'Tune and octave couplers (EDIT twice)', [0, 2, 3]], [PG.TABS, 'Tone (HOME twice)', [0, 1, 2, 3]],
       [PG.TOUCH, 'Touch (ENV)', [0, 1, 2, 3]], [PG.VIB, 'Vibrato (LFO)', [0, 1, 2, 3]],
       [PG.CAB, 'Cabinet (FX)', [0, 1, 2, 3]], [PG.PLAY, 'Press (HOME)', [1]],
       [PG.MORE, 'Repeat (ARP)', [0, 1]], [PG.GLOBAL, 'Global (GLO)', [0, 1]],

@@ -36,9 +36,11 @@ e.wasm_play(0);
 audio(44100 * 12);
 const q = audio(44100 * 2);
 if (q.db > -60) fail(`still sounding 12 s after stop: ${q.db.toFixed(1)} dBFS`);
+if (!e.wasm_get(45)) fail('the engine did not rest after the song stopped');
 // the studio's keyboard, with the hands
 e.wasm_note(1, 67);
 audio(44100);
+if (e.wasm_get(45)) fail('a key did not wake the engine');
 e.wasm_press(110); e.wasm_wobble_hold(-80); e.wasm_wobble_kick(3);
 const k = audio(44100);
 e.wasm_press(255); e.wasm_wobble_hold(0);
@@ -93,4 +95,4 @@ e.wasm_knob_set(10, 2, 0);
 e.wasm_play(0);
 audio(44100 * 2);
 for (let p = 0; p < e.wasm_get(27); p++) e.wasm_select_preset(p);
-console.log(`browser build ok: hold, ribbon, tap, tab slots, count-in and theme work; plays at ${a.db.toFixed(1)} dBFS RMS, peak ${a.peak}; the keyboard at ${k.db.toFixed(1)} dBFS`);
+console.log(`browser build ok: rests when silent and wakes on a key; hold, ribbon, tap, tab slots, count-in and theme work; plays at ${a.db.toFixed(1)} dBFS RMS, peak ${a.peak}; the keyboard at ${k.db.toFixed(1)} dBFS`);
