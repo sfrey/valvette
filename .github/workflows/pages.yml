@@ -1,7 +1,10 @@
 name: Deploy the Valvette studio to GitHub Pages
 
-# Manual for now: the repository is private. Once it is public, add a push trigger for the default branch.
+# Deploys on every push to the default branch, but only once the repository is public (the job skips while it
+# is private). Turn on Pages first: Settings > Pages > Source: GitHub Actions.
 on:
+  push:
+    branches: [claude/project-thread-rqqw4b]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +18,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    if: ${{ !github.event.repository.private }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

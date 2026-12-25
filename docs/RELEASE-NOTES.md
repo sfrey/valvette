@@ -1,14 +1,13 @@
-The second beta of Valvette: a singing tube keyboard and a little dance band for the M-VAVE FM-1, inspired by Georges
+The first public beta of Valvette: a singing tube keyboard and a little dance band for the M-VAVE FM-1, inspired by Georges
 Jenny's Ondioline. A browser studio runs the same code.
 
 **Beta 0.2: not yet tested on an FM-1.** Valvette runs on the same platform as other FM-1 firmware and is designed
 to work with both the original and the newer flash chip. Back up your FM-1's factory flash first, and please report
 what happens.
 
-**New identity: `FM-1_839`** (0.1 used FM-1_853, which another firmware already uses). Valvette 0.2 keeps its own
-settings; saved settings and the songbook start fresh once.
+Its identity is `FM-1_839`, so it keeps its own settings and does not overwrite another firmware's.
 
-New in 0.2:
+Highlights:
 
 - **The engine rests** when nothing sounds and the band is stopped, and wakes on a key: less battery, more time for
   the band.
@@ -21,9 +20,10 @@ New in 0.2:
 - Thanks to the [CLAVIOLINE firmware for the FM-1](https://github.com/MammothCheese/clavioline) by MammothCheese for the inspiration for several of these.
 - Bagpipe is a little less loud, to sit with the other presets.
 
-Also in Valvette (since 0.1): one singing voice played with your hand (press, wobble, the knee), eight waves, twelve
+Also in Valvette: one singing voice played with your hand (press, wobble, the knee), eight waves, twelve
 tabs (half or full), octave couplers, six models and 24 presets, Hold, Strike, tab sets, a band in six styles with
 tune codes, tap tempo and count-in, your own theme, a songbook, and a studio with a ribbon.
 
 Install with the Firmware Hub, M-UPGRADE or `python3 tools/fm1_install.py valvette.fwsc`. Identity `FM-1_839`.
-Known issue: on at least one FM-1 the OCT− rescue screen does not appear; install from a computer instead.
+Known issue: on at least one FM-1 the OCT− rescue screen did not appear. This beta watches for OCT− for longer
+(hold it from power-on for a second or so), which may fix it but is not yet tested; a computer install is the reliable way.

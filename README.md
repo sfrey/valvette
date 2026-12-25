@@ -10,7 +10,7 @@ it wobble, add tone tabs to turn it into a flute, an oboe, a voice or a banjo. A
 > to work with both the original and the newer flash chip. Back up your FM-1's factory flash before you try it, and
 > please report what happens.
 
-- **Studio (play it in your browser):** https://sfrey.github.io/valvette/ (once the repository is public)
+- **Studio (play it in your browser):** https://sfrey.github.io/valvette/
 - **Download the firmware:** https://github.com/sfrey/valvette/releases/latest/download/valvette.fwsc
 - **Manual:** [docs/MANUAL.md](docs/MANUAL.md) · **Cheat sheet:** [docs/CHEATSHEET.md](docs/CHEATSHEET.md)
 

@@ -18,8 +18,9 @@ which runs the same code.
 3. **Install:** connect the FM-1 with a USB data cable and run `python3 tools/fm1_install.py valvette.fwsc`
    (or use the FM-1 Firmware Hub in Chrome or Edge). Don't unplug while it writes.
 4. **If an install is interrupted,** start it again from the computer: the update loader stays on the FM-1 and
-   finishes it. (Holding **OCT−** at power-on is meant to open a USB rescue mode, but on at least one FM-1 it does
-   not appear, so the computer is the reliable way.)
+   finishes it. (Holding **OCT−** from power-on for a second or so is meant to open a USB rescue mode. On at least one
+   FM-1 an earlier, shorter check never saw it; this beta waits longer, which is not yet tested, so the computer is
+   the reliable way. Every start now waits about a second before the splash while it looks.)
 5. Its identity is `FM-1_839`, so it keeps its own settings and does not overwrite another firmware's.
 6. **Both FM-1 flash chips** (the original and the newer one) are meant to work. If the rescue screen ever says
    UNKNOWN FLASH, settings are kept only until power-off and updates are refused: please report that.
