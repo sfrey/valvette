@@ -81,6 +81,13 @@ jobs:
             if [ "$CUR" != "$(printf '%s\n%s' "$TITLE" "$(cat docs/RELEASE-NOTES.md)")" ]; then
               gh release edit "$D" --draft --prerelease --tag "$T" --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
             fi
+            # always point the draft at this build's commit: publishing it from the web page creates the tag at the
+            # draft's target, and v0.2-beta was first tagged at the commit that made the draft (a 0.1 build)
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.draft and .tag_name == \"$D\")][0].id")" \
+              -f target_commitish="$GITHUB_SHA" --jq .target_commitish
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$T" >/dev/null 2>&1; then
+            echo "::error::tag $T already exists; a draft would be published at that old commit. Delete the tag (and its release) or bump T."
+            exit 1
           else
             gh release create "$T" build/valvette.fwsc --draft --prerelease --target "$GITHUB_SHA" \
               --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
@@ -100,6 +107,8 @@ jobs:
           T="$GITHUB_REF_NAME"
           V="${T#v}"
           TITLE="Valvette v${V%-beta} beta"
+          # a tag on the wrong commit publishes the wrong firmware (v0.2-beta first landed on a 0.1 build): refuse it
+          grep -q "^VERSION = \"${V%-beta}\"" tools/build.py || { echo "::error::tag $T is on a commit whose tools/build.py is not VERSION ${V%-beta}"; exit 1; }
           FILES="build/valvette.fwsc build/valvette-${V}.fwsc build/SHA256SUMS"
           D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.draft and .tag_name == \"$T\")][0].id // empty")
           if [ -n "$D" ]; then
