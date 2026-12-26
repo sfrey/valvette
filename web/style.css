@@ -256,3 +256,7 @@ h4.lab { margin: 16px 0 4px; }
 
 .foot { max-width: 1140px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 14px; }
 @media (forced-colors: active) { .kbd .w.on, .kbd .b.on, .tab[aria-pressed="true"], button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+/* narrow phones: the top bar keeps Manual, Cheat sheet and Download on one line; the name stays for screen readers */
+@media (max-width: 400px) {
+  .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
