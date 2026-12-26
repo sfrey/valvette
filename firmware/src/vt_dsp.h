@@ -403,7 +403,7 @@ static void vt_lead_render(void)
         bright_a += (over * (32767 - bright_a)) / 7233;
     }
     body_g = (int32_t)vt_p.body * 48;
-    air = (int32_t)vt_p.air * 18;
+    air = (int32_t)vt_p.air * 5;                /* (a breath under the tone; at 18 every note of a fast tune came with a puff) */
     vw_m = (int32_t)vt_p.vowel * 258;
     vw_f = VT_SVF_F[vt_clamp(18 + (v->press_env * 24 >> 15) + ((int32_t)vt_p.knee >> 4), 0, 63)];
     drive = 4096 + (int32_t)vt_p.tube * 96 + ((v->press_env * (int32_t)vt_p.tube) >> 12);

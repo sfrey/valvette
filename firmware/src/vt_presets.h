@@ -41,7 +41,7 @@ static const char *const VT_MODEL_ABBR[MD_COUNT] = {"SALON", "CABAR", "ORCH", "P
 static const vt_patch_t VT_PRESETS[VT_NPRESETS] = {
     /* name          model         wav s1 s2 dr   atk prc rel gl   hnd rt auto trm  room ech tub spk  brt bod air vow  kne prs  rep rr qt 8va tabs, 15ma */
     {"FLUTE",        MD_SALON,      0, 0, 0, 40,  30, 0, 40, 0,    60, 50, 0, 0,    40, 0, 20, 90,   90, 20, 24, 0,   110, 50,  0, 2, 0, 0, T_FLUTE},
-    {"CLARINET",     MD_SALON,      1, 0, 0, 30,  18, 0, 34, 0,    40, 50, 0, 0,    40, 0, 30, 90,   96, 30, 8, 0,    110, 40,  0, 2, 0, 0, T_CLAR},
+    {"CLARINET",     MD_SALON,      1, 0, 0, 30,  18, 0, 34, 0,    40, 50, 0, 0,    40, 0, 30, 90,   96, 30, 0, 0,    110, 40,  0, 2, 0, 0, T_CLAR},
     {"SOFT HORN",    MD_SALON,      2, 30, 0, 30, 40, 0, 46, 0,    50, 46, 0, 0,    50, 0, 30, 90,   80, 40, 0, 0,    110, 60,  0, 2, 0, 0, T_HORN | T_MUTE},
     {"HUM",          MD_SALON,      0, 50, 0, 40, 50, 0, 50, 0,    50, 44, 0, 0,    50, 0, 20, 90,   70, 30, 10, 40,  110, 60,  0, 2, 0, 0, T_OO | T_MUTE},
     {"OBOE",         MD_CABARET,    4, 0, 0, 30,  16, 0, 34, 0,    70, 56, 30, 0,   60, 0, 50, 100,  110, 10, 6, 0,   110, 50,  0, 2, 0, 0, T_OBOE},
