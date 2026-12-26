@@ -20,7 +20,7 @@ which runs the same code.
 4. **If an install is interrupted,** start it again from the computer: the update loader stays on the FM-1 and
    finishes it. (Holding **OCT−** at power-on is meant to open a USB rescue mode, but on an FM-1 it does not appear: a
    known issue. The computer is the way to recover.)
-5. Its identity is `FM-1_839`, so it keeps its own settings and does not overwrite another firmware's.
+5. Its identity is `FM-1_849`, so it keeps its own settings and does not overwrite another firmware's.
 6. **Both FM-1 flash chips** (the original and the newer one) are meant to work. If the rescue screen ever says
    UNKNOWN FLASH, settings are kept only until power-off and updates are refused: please report that.
 

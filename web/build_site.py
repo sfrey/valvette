@@ -275,7 +275,7 @@ def main():
       <p><strong>Beta.</strong> Valvette has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip, though it is designed to work with both.
       If you try it, back up your factory flash first, and please report what happens.</p>
       <a class="dl-btn" href="{FW_URL}">Download valvette.fwsc</a>
-      <p>Identity <code>FM-1_839</code>. Built from source by GitHub Actions, with a build provenance attestation and
+      <p>Identity <code>FM-1_849</code>. Built from source by GitHub Actions, with a build provenance attestation and
       SHA-256 sums on the <a href="{REL_URL}">release page</a>.</p>
     </div>
     <h2>Install</h2>
