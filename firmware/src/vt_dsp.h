@@ -626,7 +626,7 @@ static void vt_band_render(void)
             int32_t m, x;
             v->pm += v->minc;
             v->pc += v->inc;
-            m = vt_sin(v->pm);
+            m = vt_sini(v->pm);                  /* (interpolated: no faint whine above a bass note) */
             x = vt_sini(v->pc + (uint32_t)m * (uint32_t)(k >> 4) * 16u);
             if (v->tinc) { v->pt += v->tinc; x = (x + vt_sini(v->pt + (uint32_t)m * (uint32_t)(k >> 4) * 16u)) >> 1; }
             e0 += de;
@@ -665,7 +665,7 @@ static const vt_drum_t VT_DRUMS[DR_COUNT] = {
     {DT_RATCHET, 2600, 2600, 63, 0, 24, 180, 1500, 46},   /* guiro: a scraped ratchet */
     {DT_NOISE, 6800, 6800, 63, 0, 18, 70, 1300, 14}, /* tambourine */
     {DT_NOISE, 5200, 5200, 63, 2, 12, 90, 900, 50},  /* shaker */
-    {DT_CHIRP, 2400, 4200, 22, 0, 22, 0, 700, 10},   /* a birdcall (exotica) */
+    {DT_CHIRP, 2400, 4200, 14, 0, 22, 0, 700, 10},   /* a birdcall (exotica) */
     {DT_NOISE, 2600, 2000, 40, 30, 27, 230, 1100, 36},  /* the brush's long swish */
 };
 typedef struct {
@@ -724,8 +724,8 @@ static void vt_drums_render(void)
         /* the pitch or the band glides from start to end */
         if (d->sweep < 63u) {
             uint32_t m = VT_DECAY_Q16[d->sweep];
-            v->inc = v->inc_end + (uint32_t)(((uint64_t)(v->inc - v->inc_end) * m) >> 16);
-            if (d->type == DT_CHIRP && v->age == 40u) { v->inc_end = vt_hz_inc(d->hz0 / 2u); }
+            v->inc = v->inc_end + (uint32_t)(int32_t)(((int64_t)(int32_t)(v->inc - v->inc_end) * m) >> 16);   /* (signed: the bird rises) */
+            if (d->type == DT_CHIRP && v->age == 80u) { v->inc_end = vt_hz_inc(d->hz0); }   /* up, and back down */
             v->f = v->f_end + (int32_t)(((int64_t)(v->f - v->f_end) * m) >> 16);
         }
         de = (v->env - e0) / (int32_t)VT_BLK;
@@ -740,7 +740,7 @@ static void vt_drums_render(void)
             case DT_METAL:
                 v->ph += v->inc; v->ph2 += (uint32_t)(((uint64_t)v->inc * 98304u) >> 16);   /* 1.5 x */
                 {   /* two sines pushed into a soft clip: a hollow, woody ring without aliasing steps */
-                    int32_t a = vt_clamp((vt_sin(v->ph) * 3) >> 1, -32767, 32767), b = vt_clamp((vt_sin(v->ph2) * 3) >> 1, -32767, 32767);
+                    int32_t a = vt_clamp((vt_sini(v->ph) * 3) >> 1, -32767, 32767), b = vt_clamp((vt_sini(v->ph2) * 3) >> 1, -32767, 32767);
                     a = a - ((((a * a) >> 15) * a) >> 15) / 3;
                     b = b - ((((b * b) >> 15) * b) >> 15) / 3;
                     x = (a >> 1) + ((b * 3) >> 3);
@@ -790,7 +790,7 @@ static uint32_t vt_sp_pos[3];
 static int16_t vt_echo_buf[VT_ECHO_LEN] VT_POOL;
 static uint32_t vt_echo_w, vt_echo_wow;
 static uint32_t vt_echo_T = 16000u;              /* samples: a dotted eighth (the sequencer sets it) */
-static int32_t vt_echo_lp, vt_echo_t_now = 16000 << 8;
+static int32_t vt_echo_lp, vt_echo_t_now = 16000 << 8, vt_echo_fade = 32768;
 
 static void vt_fx_init(void)
 {
@@ -815,9 +815,14 @@ static void vt_fx_render(int32_t *out)
     int32_t mix_e = echo * 160;
     int32_t lead_room = room + 4000;
     if (vt_p.echoes) fb_e = 30000;
-    {   /* the echo's time glides to the tempo's (no zipper) */
+    int32_t fade = vt_echo_fade, dfade = 0;
+    {   /* a new tempo: the echo dips, moves to its new time while silent, and comes back (~25 ms each way). Gliding
+         * there instead bends the echoes' pitch: a swoop, like a radio being tuned */
         int32_t want = (int32_t)vt_echo_T << 8;
-        vt_echo_t_now += (want - vt_echo_t_now) >> 9;
+        if (want != vt_echo_t_now) {
+            if (fade == 0) vt_echo_t_now = want;
+            else dfade = -32;
+        } else if (fade < 32768) dfade = 32;
     }
     for (i = 0; i < VT_BLK; i++) {
         int32_t lead = vt_lead_l[i], in, l, r, e, rd;
@@ -832,7 +837,8 @@ static void vt_fx_render(int32_t *out)
         if (d > VT_ECHO_LEN - 4u) d = VT_ECHO_LEN - 4u;
         rd = vt_echo_buf[(vt_echo_w - d) & (VT_ECHO_LEN - 1u)];
         vt_echo_lp += vt_mz15(rd - vt_echo_lp, 12000);
-        e = vt_echo_lp;
+        fade += dfade;
+        e = vt_mz15w(vt_echo_lp, fade);
         vt_echo_buf[vt_echo_w & (VT_ECHO_LEN - 1u)] = vt_s16(((vt_esend[i] * echo) >> 7) + vt_mz15(e, fb_e));
         vt_echo_w++;
         /* the room */
@@ -866,16 +872,20 @@ static void vt_fx_render(int32_t *out)
         out[2u * i] = vt_bus[0][i] + ((l * room) >> 16) + ((e * mix_e) >> 14);
         out[2u * i + 1u] = vt_bus[1][i] + ((r * room) >> 16) + ((e * mix_e) >> 14);
     }
+    vt_echo_fade = fade;
 }
 
 /* the master: the gentle high shelf, DC, the limiter, a soft clip (as 6snowflake7's) */
+#define VT_HEADROOM 23000                        /* -3 dB: a loud lead over the band rarely needs the limiter (it used to work a third of
+                                                  * the time, pulling the whole band down and rounding the peaks) */
+#define VT_LIM_AT 23500                          /* below the soft clip's 24000: what the limiter holds stays clean */
 static void vt_master_render(int32_t *out)
 {
     uint32_t i, c;
     int32_t peak = 0;
     for (i = 0; i < VT_BLK; i++)
         for (c = 0; c < 2u; c++) {
-            int32_t x = out[2u * i + c], a;
+            int32_t x = (int32_t)(((int64_t)out[2u * i + c] * VT_HEADROOM) >> 15), a;
             vt_shelf_lp[c] += (int32_t)(((int64_t)(x - vt_shelf_lp[c]) * 21000) >> 15);   /* ~7 kHz */
             x -= (int32_t)(((int64_t)(x - vt_shelf_lp[c]) * 9000) >> 15);                 /* the highs above it ~3 dB down */
             vt_dc_y[c] = x - vt_dc_x[c] + vt_mz15w(vt_dc_y[c], 32604);   /* (toward zero: no stuck offset) */
@@ -890,7 +900,7 @@ static void vt_master_render(int32_t *out)
     {
         static int32_t held[2u * VT_BLK];
         int32_t vol = (int32_t)vt_p.volume * vt_p.volume * 2 + (vt_p.volume == 127u ? 509 : 0);
-        int32_t g = vt_lim_env > 26000 ? (int32_t)((26000u * 32767u) / (uint32_t)vt_lim_env) : 32767;
+        int32_t g = vt_lim_env > VT_LIM_AT ? (int32_t)(((uint32_t)VT_LIM_AT * 32767u) / (uint32_t)vt_lim_env) : 32767;
         int32_t g0 = vt_lim_gain, dg;
         if (g > g0) g = g0 + ((g - g0) >> 4);
         dg = (g - g0) / (int32_t)VT_BLK;

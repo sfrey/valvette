@@ -24,9 +24,11 @@ run "tune codes: key and scale, style, tempo, seed, one place at a time, and bac
 run "1,728 tunes: every one composes, in range, whole bars, no long note rubbing on its chord" "$OUT/vt_lab" tunes
 run "a THEME you play opens every A section, in all 24 keys and every style" "$OUT/vt_lab" theme
 run "the kick falls in pitch with no faint whistle above it" "$OUT/vt_lab" kick
+run "the birdcall chirps between 2.4 and 4.2 kHz" "$OUT/vt_lab" bird
 run "the 12 tabs, alone and stacked: each within 4.5 dB of the plain tone" "$OUT/vt_lab" tabs "$OUT/tabs.wav"
 run "the tabs: no clips, no clicks" python3 tests/vt_analyze.py "$OUT/tabs.wav" --check
 
+"$OUT/vt_lab" song 04A-3KQ7 4 30 "$OUT/loud.wav" > /dev/null
 # one song per style, each in a different key, with a preset from a different model
 for s in 0 1 2 3 4 5; do
     p=$(( (s * 5 + 1) % 24 ))
@@ -36,6 +38,12 @@ for s in 0 1 2 3 4 5; do
     run "$(sed -n 's/^tune \([^:]*\): \([A-Z -]*\) in.*/\2 (\1)/p' "$OUT/style$s.txt"), preset $p: no clips, no clicks, no silence, loudness in range" \
         python3 tests/vt_analyze.py "$OUT/style$s.wav" --check
 done
+run "the whole band under a loud lead stays below the soft clip: nothing overloads" python3 -c '
+import sys, wave, array
+for f in sys.argv[1:]:
+    p = max(map(abs, array.array("h", wave.open(f).readframes(1 << 28))))
+    if p > 24100: sys.exit(f"{f}: peak {p}")
+' "$OUT"/style?.wav "$OUT/loud.wav"
 VT_CAP=6 "$OUT/vt_lab" song H26-4KQ2 11 40 "$OUT/cap6.wav" > /dev/null
 run "short of processor time, the band drops to 6 voices halfway: still clean" python3 tests/vt_analyze.py "$OUT/cap6.wav" --check
 for p in 0 6 9 17 20; do

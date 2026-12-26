@@ -7,6 +7,7 @@
  *   build/host/vt_lab gesture PRESET OUT.wav            a phrase played with the hands: swell, wobble, a run, a fall
  *   build/host/vt_lab tabs OUT.wav                      one note through each tab alone, then stacks: level matched?
  *   build/host/vt_lab kick                              the kick alone: no whistle above it
+ *   build/host/vt_lab bird [OUT.wav]                    the birdcall alone: its pitch stays a bird's
  *   build/host/vt_lab quiet PRESET OUT.wav              stopped, nothing played: 3 s
  *   build/host/vt_lab song CODE PRESET SECS OUT.wav     the song of a tune code (hex or text), with a preset
  *   build/host/vt_lab tail CODE PRESET                  play 30 s, stop, and watch what keeps sounding
@@ -221,6 +222,20 @@ int main(int argc, char **argv)
         db = 10 * log10(e / all + 1e-12);
         printf("above 3 kHz: %.1f dB under the kick\n", -db);
         return db > -72.0 ? 1 : 0;
+    } else if (!strcmp(argv[1], "bird")) {       /* the birdcall: up from 2.4 towards 4.2 kHz and back, never outside */
+        uint32_t i, last = 0, lo = 99999u, hi = 0;
+        lab_setup(0);
+        ((vt_params_t *)&vt_p)->room = 0;
+        vt_drum_hit(DR_BIRD, 127);
+        for (i = 0; i < 400u && vt_dv[0].stage; i++) {
+            lab_render(16u);
+            last = (uint32_t)(((uint64_t)vt_dv[0].inc * 44100u) >> 32);
+            if (last < lo) lo = last;
+            if (last > hi) hi = last;
+        }
+        if (argc >= 3) lab_write(argv[2]);
+        printf("%u blocks, %u to %u Hz, ends at %u Hz\n", i, lo, hi, last);
+        return lo < 2300u || hi > 4300u || hi < 2900u ? 1 : 0;
     } else if (!strcmp(argv[1], "quiet") && argc >= 4) {
         lab_setup((uint32_t)atoi(argv[2]));
         lab_render(3u * 44100u);
