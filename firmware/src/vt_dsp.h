@@ -736,7 +736,7 @@ static void vt_drums_render(void)
             int32_t x;
             switch (d->type) {
             case DT_SINE: case DT_CHIRP:
-                v->ph += v->inc; x = vt_sin(v->ph); break;
+                v->ph += v->inc; x = vt_sini(v->ph); break;   /* (interpolated: the plain table's faint images whistle down as the pitch falls) */
             case DT_METAL:
                 v->ph += v->inc; v->ph2 += (uint32_t)(((uint64_t)v->inc * 98304u) >> 16);   /* 1.5 x */
                 {   /* two sines pushed into a soft clip: a hollow, woody ring without aliasing steps */

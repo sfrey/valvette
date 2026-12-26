@@ -734,7 +734,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
   async function boot() {
     const src = window.VALVETTE_WASM_B64
       ? Uint8Array.from(atob(window.VALVETTE_WASM_B64), (c) => c.charCodeAt(0))
-      : await (await fetch('valvette.wasm')).arrayBuffer();
+      : await (await fetch('valvette.wasm', { cache: 'no-cache' })).arrayBuffer();
     const { instance } = await WebAssembly.instantiate(src, {});
     ex = instance.exports;
     ex.wasm_init();

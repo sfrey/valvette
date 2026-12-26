@@ -195,6 +195,13 @@ static void vt_load_preset(uint32_t i)
     g.patch = VT_PRESETS[g.preset];
     g_dirty |= D_ALL;
 }
+/* settings saved with Bagpipe as 0.2 first shipped it (it buzzed: NASAL, BRIGHT) take the new one; your own changes stay */
+static void vt_refresh_preset(void)
+{
+    const vt_patch_t *p = &g.patch;
+    if (g.preset != 16u || p->wave != 4u || p->tabs != (T_OBOE | T_BRITE)) return;
+    if ((p->sub2 == 36u && p->tube == 50u && p->bright == 110u) || (p->sub2 == 0u && p->tube == 40u && p->bright == 100u)) vt_load_preset(16u);
+}
 
 /* compose a code into the other score, and play it (or keep it ready) */
 static void vt_take_code(vt_code_t code, uint32_t play)
@@ -508,6 +515,7 @@ static void vt_app_init(void)
     ((vt_params_t *)&vt_p)->live_press = 255;
     if (settings_load(&g, sizeof g) != 0 || g.version != VT_STORE_VERSION || g.preset >= VT_NPRESETS)
         vt_defaults();
+    vt_refresh_preset();
     if (g.oct < -3 || g.oct > 3) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
     g.count_in &= 1u; if (g.tune > 100u) g.tune = 50; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);
@@ -1369,6 +1377,7 @@ WASM_EXPORT uint32_t wasm_store_size(void) { return sizeof g; }
 WASM_EXPORT void wasm_store_loaded(void)
 {
     if (g.version != VT_STORE_VERSION || g.preset >= VT_NPRESETS) vt_defaults();
+    vt_refresh_preset();
     if (g.oct < -3 || g.oct > 3) g.oct = 0;
     g.start_quiet &= 1u; g.style %= ST_COUNT; g.lead_mode %= LM_COUNT;
     g.count_in &= 1u; if (g.tune > 100u) g.tune = 50; g.theme.on &= 1u; if (g.theme.spb != 12u && g.theme.spb != 16u) vt_theme_clear(&g.theme);

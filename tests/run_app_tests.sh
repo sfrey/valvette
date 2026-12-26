@@ -23,6 +23,7 @@ cc $F -o "$OUT/vt_lab" tests/vt_lab.c -lm
 run "tune codes: key and scale, style, tempo, seed, one place at a time, and back again" "$OUT/vt_lab" codes
 run "1,728 tunes: every one composes, in range, whole bars, no long note rubbing on its chord" "$OUT/vt_lab" tunes
 run "a THEME you play opens every A section, in all 24 keys and every style" "$OUT/vt_lab" theme
+run "the kick falls in pitch with no faint whistle above it" "$OUT/vt_lab" kick
 run "the 12 tabs, alone and stacked: each within 4.5 dB of the plain tone" "$OUT/vt_lab" tabs "$OUT/tabs.wav"
 run "the tabs: no clips, no clicks" python3 tests/vt_analyze.py "$OUT/tabs.wav" --check
 

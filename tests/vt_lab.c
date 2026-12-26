@@ -6,6 +6,7 @@
  *   build/host/vt_lab demo PRESET OUT.wav               the cheat sheet's clip of a preset (about 6 s)
  *   build/host/vt_lab gesture PRESET OUT.wav            a phrase played with the hands: swell, wobble, a run, a fall
  *   build/host/vt_lab tabs OUT.wav                      one note through each tab alone, then stacks: level matched?
+ *   build/host/vt_lab kick                              the kick alone: no whistle above it
  *   build/host/vt_lab quiet PRESET OUT.wav              stopped, nothing played: 3 s
  *   build/host/vt_lab song CODE PRESET SECS OUT.wav     the song of a tune code (hex or text), with a preset
  *   build/host/vt_lab tail CODE PRESET                  play 30 s, stop, and watch what keeps sounding
@@ -205,6 +206,21 @@ int main(int argc, char **argv)
         lab_write(argv[2]);
         printf("%u settings more than 4.5 dB from the plain tone\n", off);
         return off ? 1 : 0;
+    } else if (!strcmp(argv[1], "kick")) {       /* a kick falls in pitch: nothing may whistle above it (3 kHz up, 40 ms on) */
+        double hp[4] = {0}, in[4] = {0}, e = 0, all = 0, db;
+        uint32_t i, j;
+        lab_setup(0);
+        vt_drum_hit(DR_KICK, 100);
+        lab_render(13230u);
+        for (i = 0; i < lab_n; i++) {
+            double x = lab_wav[2u * i];
+            all += x * x;
+            for (j = 0; j < 4u; j++) { double y = 0.70 * (hp[j] + x - in[j]); in[j] = x; hp[j] = y; x = y; }
+            if (i > 1764u) e += x * x;
+        }
+        db = 10 * log10(e / all + 1e-12);
+        printf("above 3 kHz: %.1f dB under the kick\n", -db);
+        return db > -72.0 ? 1 : 0;
     } else if (!strcmp(argv[1], "quiet") && argc >= 4) {
         lab_setup((uint32_t)atoi(argv[2]));
         lab_render(3u * 44100u);
