@@ -5,8 +5,8 @@ Ondioline, the electronic keyboard Georges Jenny built in France from the 1940s:
 hand, that can sound like a flute, an oboe, a voice or a banjo. Everything below also works in the browser studio,
 which runs the same code.
 
-> **Beta 0.2.** Valvette has not yet been tested on an FM-1. It runs on the same platform as other FM-1 firmware and
-> is designed to work with both the original and the newer flash chip. Flashing custom firmware is at your own risk.
+> **Beta 0.2.** Valvette has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
+> though it is designed to work with both. Flashing custom firmware is at your own risk.
 > Back up first, and please report what happens.
 
 ## Before you flash

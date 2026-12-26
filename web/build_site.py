@@ -217,7 +217,7 @@ def page_shell(title: str, active: str, body: str) -> str:
 <body>
 <header><div class="bar">
   <a class="brand" href="index.html" aria-label="Valvette, the studio">VALVETTE</a>
-  <span class="ver" title="Beta: not yet tested on an FM-1">v{VERSION} beta</span>
+  <span class="ver" title="Beta: tested on an FM-1 with the original flash chip, not yet with the newer chip">v{VERSION} beta</span>
   <nav aria-label="Site">
     <a href="index.html"{cur("home")}>Studio</a>
     <a href="manual.html"{cur("manual")}>Manual</a>
@@ -272,9 +272,8 @@ def main():
 
     dl_body = f"""<h1>Download Valvette v{VERSION} beta</h1>
     <div class="card">
-      <p><strong>Beta.</strong> Valvette has not yet been tested on an FM-1. It is built on the same platform as other
-      FM-1 firmware and is designed to work with both the original and the newer flash chip. If you try it, back up your
-      factory flash first, and please report what happens.</p>
+      <p><strong>Beta.</strong> Valvette has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip, though it is designed to work with both.
+      If you try it, back up your factory flash first, and please report what happens.</p>
       <a class="dl-btn" href="{FW_URL}">Download valvette.fwsc</a>
       <p>Identity <code>FM-1_839</code>. Built from source by GitHub Actions, with a build provenance attestation and
       SHA-256 sums on the <a href="{REL_URL}">release page</a>.</p>

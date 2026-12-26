@@ -1,9 +1,8 @@
 The first public beta of Valvette: a singing tube keyboard and a little dance band for the M-VAVE FM-1, inspired by Georges
 Jenny's Ondioline. A browser studio runs the same code.
 
-**Beta 0.2: not yet tested on an FM-1.** Valvette runs on the same platform as other FM-1 firmware and is designed
-to work with both the original and the newer flash chip. Back up your FM-1's factory flash first, and please report
-what happens.
+**Beta 0.2: tested on an FM-1 with the original flash chip, not yet on one with the newer chip**, though it is
+designed to work with both. Back up your FM-1's factory flash first, and please report what happens.
 
 Its identity is `FM-1_839`, so it keeps its own settings and does not overwrite another firmware's.
 

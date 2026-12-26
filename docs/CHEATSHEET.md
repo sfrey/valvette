@@ -1,6 +1,6 @@
 # Valvette v0.2 beta cheat sheet
 
-A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: not yet tested on an FM-1.
+A singing tube keyboard and a little dance band for the M-VAVE FM-1. Beta: tested on an FM-1 with the original flash chip, not yet with the newer chip.
 
 ## Play
 
