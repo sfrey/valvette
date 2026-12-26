@@ -8,6 +8,7 @@
  *   build/host/vt_lab tabs OUT.wav                      one note through each tab alone, then stacks: level matched?
  *   build/host/vt_lab kick                              the kick alone: no whistle above it
  *   build/host/vt_lab bird [OUT.wav]                    the birdcall alone: its pitch stays a bird's
+ *   build/host/vt_lab drum N OUT.wav                    one drum (DR_KICK = 0 ...) alone, four times
  *   build/host/vt_lab quiet PRESET OUT.wav              stopped, nothing played: 3 s
  *   build/host/vt_lab song CODE PRESET SECS OUT.wav     the song of a tune code (hex or text), with a preset
  *   build/host/vt_lab tail CODE PRESET                  play 30 s, stop, and watch what keeps sounding
@@ -236,6 +237,11 @@ int main(int argc, char **argv)
         if (argc >= 3) lab_write(argv[2]);
         printf("%u blocks, %u to %u Hz, ends at %u Hz\n", i, lo, hi, last);
         return lo < 2300u || hi > 4300u || hi < 2900u ? 1 : 0;
+    } else if (!strcmp(argv[1], "drum") && argc >= 4) {   /* one drum alone, four times, as loud as in a song */
+        uint32_t i;
+        lab_setup(0);
+        for (i = 0; i < 4u; i++) { vt_drum_hit((uint32_t)atoi(argv[2]) % DR_COUNT, 68); lab_render(17640u); }
+        lab_write(argv[3]);
     } else if (!strcmp(argv[1], "quiet") && argc >= 4) {
         lab_setup((uint32_t)atoi(argv[2]));
         lab_render(3u * 44100u);

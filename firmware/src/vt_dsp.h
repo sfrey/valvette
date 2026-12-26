@@ -658,15 +658,15 @@ static const vt_drum_t VT_DRUMS[DR_COUNT] = {
     {DT_SINE, 150, 48, 14, 1, 26, 0, 7600, 32},      /* a soft felt kick (a 0.7 ms swell: a felt beater, no click) */
     {DT_NOISE, 3400, 2400, 30, 3, 21, 200, 1700, 38},   /* the brush slap */
     {DT_METAL, 1700, 1700, 63, 0, 10, 140, 2100, 24},   /* rim / clave */
-    {DT_NOISE, 7500, 7500, 63, 0, 13, 120, 1100, 44},   /* a light hat */
+    {DT_NOISE, 7500, 7500, 63, 0, 13, 200, 1100, 44},   /* a light hat */
     {DT_SINE, 520, 440, 18, 1, 19, 0, 3300, 18},     /* bongo, high */
     {DT_SINE, 330, 270, 18, 1, 21, 0, 3800, 22},     /* bongo, low */
     {DT_METAL, 560, 840, 63, 0, 18, 160, 1800, 40},  /* cowbell (two tones) */
-    {DT_RATCHET, 2600, 2600, 63, 0, 24, 180, 1500, 46},   /* guiro: a scraped ratchet */
-    {DT_NOISE, 6800, 6800, 63, 0, 18, 70, 1300, 14}, /* tambourine */
-    {DT_NOISE, 5200, 5200, 63, 2, 12, 90, 900, 50},  /* shaker */
+    {DT_RATCHET, 4200, 4200, 63, 2, 21, 240, 700, 46},   /* guiro: a scraped ratchet, well back (nearer, it chirped) */
+    {DT_NOISE, 6800, 6800, 63, 0, 16, 210, 800, 14}, /* tambourine (a wide band: a narrow one whistles like a chirp) */
+    {DT_NOISE, 5200, 5200, 63, 2, 12, 200, 1100, 50},  /* shaker */
     {DT_CHIRP, 2400, 4200, 14, 0, 22, 0, 700, 10},   /* a birdcall (exotica) */
-    {DT_NOISE, 2600, 2000, 40, 30, 27, 230, 1100, 36},  /* the brush's long swish */
+    {DT_NOISE, 5600, 5600, 63, 6, 22, 250, 520, 36},   /* the brush's swish: light and airy (lower and longer, it puffed) */
 };
 typedef struct {
     uint32_t ph, ph2, inc, inc_end;
@@ -750,7 +750,10 @@ static void vt_drums_render(void)
                 break;
             case DT_RATCHET:
                 x = vt_noise();
-                if (((v->age * VT_BLK + i) / 700u) & 1u) x >>= 3;   /* the scraper's teeth */
+                {   /* the scraper's teeth, rounded */
+                    int32_t th = (int32_t)((v->age * VT_BLK + i) % 1400u);
+                    x = (x * (th < 700 ? th : 1400 - th)) / 700;
+                }
                 vt_svf_step(&v->lp, &v->bp, x, v->f, d->q * 128);
                 x = v->bp;
                 break;
