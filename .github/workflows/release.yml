@@ -1,6 +1,6 @@
 # Valvette: build the M-VAVE FM-1 firmware package from source on GitHub Actions, and on a tag v* publish the
 # GitHub Release with a build provenance attestation (actions/attest-build-provenance) so users and the
-# FM-1 Firmware Hub can verify "Built from source". Run manually (workflow_dispatch) for a draft release "Valvette v0.2 beta (draft)".
+# FM-1 Firmware Hub can verify "Built from source". Run manually (workflow_dispatch) for a draft release "Valvette v0.2.1 beta (draft)".
 name: Release Valvette Firmware
 
 on:
@@ -66,13 +66,13 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Keep this build in the draft v0.2-beta release (manual runs; a draft is private and publishes nothing)
+      - name: Keep this build in the draft v0.2.1-beta release (manual runs; a draft is private and publishes nothing)
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=v0.2-beta
-          TITLE="Valvette v0.2 beta (draft)"
+          T=v0.2.1-beta
+          TITLE="Valvette v0.2.1 beta (draft)"
           D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.name | startswith("Valvette v0.")))][0].tag_name // empty')
           if [ -n "$D" ]; then
             gh release upload "$D" build/valvette.fwsc --clobber

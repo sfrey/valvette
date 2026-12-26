@@ -1,11 +1,11 @@
-# Valvette v0.2 beta manual
+# Valvette v0.2.1 beta manual
 
 Valvette turns the M-VAVE FM-1 into a singing tube keyboard with a little dance band. It is inspired by the
 Ondioline, the electronic keyboard Georges Jenny built in France from the 1940s: one voice, played with the whole
 hand, that can sound like a flute, an oboe, a voice or a banjo. Everything below also works in the browser studio,
 which runs the same code.
 
-> **Beta 0.2.** Valvette has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
+> **Beta 0.2.1.** Valvette has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
 > though it is designed to work with both. Flashing custom firmware is at your own risk.
 > Back up first, and please report what happens.
 

@@ -63,7 +63,7 @@ DATA_FAMILY = "VALVET"              # the SMK store's owner tag (store.h): 1..7 
 SCREEN_NAME = "VALVETTE"            # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0xF588              # valve amber, #F0B040
 PRODUCT = None                      # set from IDENTITY in main()
-VERSION = "0.2"                     # APP_VER for builds
+VERSION = "0.2.1"                   # APP_VER for builds
 
 
 def toolchain():

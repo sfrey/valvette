@@ -6,7 +6,7 @@ in France from the 1940s. One voice, played with the whole hand: press into a no
 it wobble, add tone tabs to turn it into a flute, an oboe, a voice or a banjo. A little band plays along.
 
 > [!WARNING]
-> **Beta 0.2. Tested on an FM-1 with the original flash chip, not yet on one with the newer chip**, though it is
+> **Beta 0.2.1. Tested on an FM-1 with the original flash chip, not yet on one with the newer chip**, though it is
 > designed to work with both. Back up your FM-1's factory flash before you try it, and please report what happens.
 
 - **Studio (play it in your browser):** https://sfrey.github.io/valvette/

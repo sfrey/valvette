@@ -1,5 +1,5 @@
 /* Valvette offline service worker: the studio keeps working on the night train */
-const CACHE_NAME = 'valvette-0.2';
+const CACHE_NAME = 'valvette-0.2.1';
 const CORE_ASSETS = ['./', './index.html', './style.css', './app.js', './vendor/lame.min.js', './valvette.wasm', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

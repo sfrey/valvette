@@ -45,8 +45,8 @@ def main():
     cheat = cheat.replace("<p>&lt;!-- clips --&gt;</p>", '<p>The clips are on the <a href="cheatsheet.html">cheat sheet</a>.</p>')
 
     h = absolute(h)
-    h = h.replace("<title>Valvette v0.2 beta: a tube keyboard for the M-VAVE FM-1</title>",
-                  "<title>Valvette v0.2 beta studio</title>\n<meta name=\"claude:search\" content=\"A playable tube "
+    h = h.replace("<title>Valvette v0.2.1 beta: a tube keyboard for the M-VAVE FM-1</title>",
+                  "<title>Valvette v0.2.1 beta studio</title>\n<meta name=\"claude:search\" content=\"A playable tube "
                   "keyboard synthesizer inspired by the Ondioline: press into the keys to swell, push sideways to bend, "
                   "toggle tone tabs, pick a model and preset, and play along with a little dance band in six styles. "
                   "A warm walnut and amber page with a glowing valve. Also called an expressive monosynth.\">")
@@ -73,11 +73,11 @@ def main():
     out.parent.mkdir(exist_ok=True)
     out.write_text(h, encoding="utf-8")
     print(f"{out}: {out.stat().st_size:,} bytes")
-    docs = {"manual": ("Manual", "MANUAL.md", "The user manual for Valvette v0.2 beta, firmware for the M-VAVE FM-1 inspired by the Ondioline: installing, playing with press, wobble and the knee, the tone tabs, models and presets, moves, the band, tune codes, the songbook, MIDI and the browser studio. A warm page of headings and tables."),
-            "cheatsheet": ("Cheat sheet", "CHEATSHEET.md", "A one-page cheat sheet for Valvette v0.2 beta on the M-VAVE FM-1: buttons, the moves, tabs and models held with SEL, the knobs of every page, styles, tune codes and MIDI controllers, as tables. Printable quick reference.")}
+    docs = {"manual": ("Manual", "MANUAL.md", "The user manual for Valvette v0.2.1 beta, firmware for the M-VAVE FM-1 inspired by the Ondioline: installing, playing with press, wobble and the knee, the tone tabs, models and presets, moves, the band, tune codes, the songbook, MIDI and the browser studio. A warm page of headings and tables."),
+            "cheatsheet": ("Cheat sheet", "CHEATSHEET.md", "A one-page cheat sheet for Valvette v0.2.1 beta on the M-VAVE FM-1: buttons, the moves, tabs and models held with SEL, the knobs of every page, styles, tune codes and MIDI controllers, as tables. Printable quick reference.")}
     for name, (title, md, search) in docs.items():
         page = page_shell(title, name, with_clips(md_to_html((ROOT / "docs" / md).read_text(encoding="utf-8"))))
-        page = page.replace(f"<title>{title} — Valvette v0.2 beta</title>", f"<title>Valvette v0.2 beta {title.lower()}</title>\n<meta name=\"claude:search\" content=\"{search}\">")
+        page = page.replace(f"<title>{title} — Valvette v0.2.1 beta</title>", f"<title>Valvette v0.2.1 beta {title.lower()}</title>\n<meta name=\"claude:search\" content=\"{search}\">")
         page = page.replace('<link rel="icon" href="icons/icon.svg" type="image/svg+xml">', f'<link rel="icon" href="{icon}">')
         page = page.replace('href="download.html"', f'href="{REL}"')
         page = absolute(page)
