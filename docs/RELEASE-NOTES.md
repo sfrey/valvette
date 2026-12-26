@@ -24,5 +24,5 @@ tabs (half or full), octave couplers, six models and 24 presets, Hold, Strike, t
 tune codes, tap tempo and count-in, your own theme, a songbook, and a studio with a ribbon.
 
 Install with the Firmware Hub, M-UPGRADE or `python3 tools/fm1_install.py valvette.fwsc`. Identity `FM-1_839`.
-Known issue: on at least one FM-1 the OCT− rescue screen did not appear. This beta watches for OCT− for longer
-(hold it from power-on for a second or so), which may fix it but is not yet tested; a computer install is the reliable way.
+Known issue: holding OCT− at power-on does not open the rescue screen (confirmed on an FM-1). If an install is
+interrupted, install again from a computer: the update loader stays on the FM-1 and finishes it.

@@ -40,25 +40,13 @@ static void recovery_step(void)
 
 static int recovery_key(void)
 {
-    /* v0.2: watch for 1.2 s, not 50 ms. On at least one FM-1 the old 50 ms look never saw OCT-, so this
-     * waits longer and takes OCT- alone once it has held for 100 ms (a stray frame doesn't count).
-     * Untested on hardware. A normal boot pays the full 1.2 s before the splash. */
-    uint32_t start = fm1_ticks(), held = 0, now, last;
+    uint32_t start = fm1_ticks();
     fm1_input_init();
-    last = start;
     do {
         fm1_wdt_feed();
         fm1_input_scan();
-        now = fm1_ticks();
-        if (bootguard_manual(fm1_in.buttons)) {
-            held += now - last;
-            if (held >= 100u * 1000u * FM1_TICKS_PER_US)
-                return 1;
-        } else
-            held = 0;
-        last = now;
-    } while ((uint32_t)(now - start) < 1200u * 1000u * FM1_TICKS_PER_US);
-    return 0;
+    } while ((uint32_t)(fm1_ticks() - start) < 50u * 1000u * FM1_TICKS_PER_US);
+    return bootguard_manual(fm1_in.buttons);
 }
 
 static void recovery_main(void)
