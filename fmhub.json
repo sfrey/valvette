@@ -8,5 +8,6 @@
   "play": "https://sfrey.github.io/valvette/",
   "cheat": "https://sfrey.github.io/valvette/cheatsheet.html",
   "image": "assets/hub-card.png",
-  "color": "#F0B040"
+  "color": "#F0B040",
+  "verify": "hub-8a62d236"
 }
