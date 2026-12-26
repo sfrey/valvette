@@ -30,6 +30,12 @@ complete source under the same licence too.
 Valvette's logo (`web/icons/`) is the glowing valve from its own splash screen, drawn by `tools/make_icon.py`, under
 the GPL like the rest. The Dinghy logo is not part of this tree.
 
+## The sounds
+
+The preset clips in `web/clips/` (`preset00.mp3` to `preset23.mp3`) are Valvette's own: rendered by its own synth code
+with `tools/make_clips.sh`, with no samples or recordings in them, under the GPL like the rest. Valvette plays no
+samples; every sound it makes is synthesized.
+
 ## The inspiration
 
 Valvette is inspired by the Ondioline, the electronic keyboard instrument Georges Jenny developed in France from the
