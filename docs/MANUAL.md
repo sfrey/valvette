@@ -248,7 +248,8 @@ you can press into and push sideways, a **ribbon** above the keys for one unbrok
 the ribbon of the Ondes Martenot, the Ondioline's French cousin; it covers the same notes as the keys below it), the
 knee as a slider, Hold, the tabs, tab sets and moves as buttons, Tap and Count-in, theme recording, the band, the songbook,
 share links (`#tune-C42-7ABQ`), recording to MP3 or WAV, and Web MIDI input. It works offline once loaded, and it
-can be installed as an app. On a phone, the screen, the FM-1's controls and the keyboard fit on one screen, upright
+can be installed as an app. Its knobs and buttons are laid out much as on the FM-1: three knobs and OCT− / OCT+ left of
+the screen, knobs 1 to 4 and the two rows of six buttons right of it (below it on an upright phone). On a phone, the screen, the FM-1's controls and the keyboard fit on one screen, upright
 or sideways; everything else is below them.
 
 ## Recording your FM-1

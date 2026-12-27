@@ -452,8 +452,10 @@ registerProcessor('valvette-out', ValvetteOut);`;
   kbd.addEventListener('blur', () => { for (const q of kbdKeys.values()) noteOff(q); kbdKeys.clear(); if (!fingers.size) letGo(); keyLit(); });
 
   /* ------------------------------------------------------------------ the FM-1's own controls */
-  const FM_BTN = [['OCT−', 0], ['OCT+', 1], ['HOME', 8], ['FX', 2], ['EDIT', 6], ['ENV', 4], ['LFO', 5], ['SEQ', 11],
-    ['ARP', 10], ['GLO', 7], ['SEL', 3], ['REC', 13], ['SAVE', 9], ['PLAY', 12]];
+  /* laid out as on the FM-1: the octave pair left of the screen, the other twelve in two rows of six at the right */
+  const FM_OCT = [['OCT−', 0], ['OCT+', 1]];
+  const FM_BTN = [['FX', 2], ['SEL', 3], ['ENV', 4], ['LFO', 5], ['EDIT', 6], ['GLO', 7],
+    ['HOME', 8], ['SAVE', 9], ['ARP', 10], ['SEQ', 11], ['PLAY', 12], ['REC', 13]];
   const ENC = { SELECT: 0, ALGORITHM: 1, KNOB1: 2, PRESETS: 6 };
   const knobEls = [];
   function knobWidget(parent, enc, name, isEnc) {
@@ -479,10 +481,13 @@ registerProcessor('valvette-out', ValvetteOut);`;
   function buildFm() {
     for (let k = 0; k < 4; k++) knobWidget($('knobs'), ENC.KNOB1 + k, null, false);
     knobWidget($('encs'), ENC.SELECT, 'MODEL', true);
-    knobWidget($('encs'), ENC.ALGORITHM, 'WOBBLE', true);
     knobWidget($('encs'), ENC.PRESETS, 'PRESET', true);
-    const fb = $('fmbtns');
-    for (const [lbl, id] of FM_BTN) {
+    knobWidget($('encs'), ENC.ALGORITHM, 'WOBBLE', true);
+    fmButtons($('octbtns'), FM_OCT);
+    fmButtons($('fmbtns'), FM_BTN);
+  }
+  function fmButtons(parent, list) {
+    for (const [lbl, id] of list) {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = lbl; b.dataset.id = id;
       const down = () => { ensureAudio(); ex.wasm_set_btn(id, 1); b.classList.add('held'); };
@@ -492,7 +497,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
       b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
       b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
       b.addEventListener('blur', () => { if (b.classList.contains('held')) up(); });
-      fb.appendChild(b);
+      parent.appendChild(b);
     }
   }
   function updateFm() {
