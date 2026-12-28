@@ -85,7 +85,7 @@ button:disabled { opacity: .5; cursor: default; }
 .chips input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .kbd {
-  position: relative; height: 200px; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none;
+  position: relative; height: 184px; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none;
   background: linear-gradient(#5a3820, #3a2414); border: 1px solid var(--line); padding: 6px;
 }
 /* a long press on a control is a long press, not a text selection or a callout */
@@ -210,7 +210,8 @@ h4.lab { margin: 16px 0 4px; }
   .knobs .pm button { padding: 2px 9px; }
 }
 
-/* ---- a phone: the header shrinks, the beta note goes below the instrument, and the instrument fills the screen */
+/* ---- a phone: the header shrinks, the beta note goes below the instrument, and the instrument fits the screen.
+   The keys stay about as long as on a desktop (184px): what the screen has left, within 158 to 184px */
 @media (max-width: 760px), (max-height: 500px) {
   body { display: flex; flex-direction: column; }
   .top { order: 0; padding: 4px 10px; gap: 6px; flex-wrap: nowrap; }
@@ -223,7 +224,7 @@ h4.lab { margin: 16px 0 4px; }
   .beta { order: 2; margin: 0 10px 10px; }
   .doclinks { order: 3; }
   .foot { order: 4; }
-  .inst { margin-top: 0; padding: 8px; gap: 6px 10px; border-radius: 14px; height: calc(100svh - 44px); min-height: 480px; }
+  .inst { margin-top: 0; padding: 8px; gap: 6px 10px; border-radius: 14px; }
   .screen { padding: 5px; border-radius: 10px; }
   .inst .caption { font-size: 13px; line-height: 1.3; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
   .knob .pm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -241,7 +242,7 @@ h4.lab { margin: 16px 0 4px; }
   .knee { flex: 1 1 auto; gap: 6px; font-size: 14px; }
   #knee { min-height: 30px; min-width: 0; }
   .ribbon { height: 28px; }
-  .kbd { height: auto; min-height: 80px; padding: 4px; }
+  .kbd { height: clamp(158px, calc(100svh - var(--rest)), 184px); padding: 4px; }
   .kbd .w, .kbd .b { top: 4px; }
   .kbd .w { height: calc(100% - 8px); }
 }
@@ -250,19 +251,33 @@ h4.lab { margin: 16px 0 4px; }
     /* (too narrow for the FM-1's right side: it folds under the left side and the screen) */
     grid-template-columns: minmax(0, 1fr) min(48vw, 27svh);
     grid-template-areas: "left screen" "knobs knobs" "btns btns" "cap cap" "pbar pbar" "ribbon ribbon" "kbd kbd";
-    grid-template-rows: auto auto auto auto auto auto minmax(80px, 1fr);
+    grid-template-rows: auto;
+    --rest: 492px;                                 /* everything but the keys, at the smallest control sizes */
   }
+  /* a tall phone: the controls take the extra height, not the keys */
+  .knobs .dial { width: clamp(36px, calc(36px + (100svh - 690px) * .08), 50px); height: clamp(36px, calc(36px + (100svh - 690px) * .08), 50px); }
+  .fmbtns button, .octs button { min-height: clamp(32px, calc(32px + (100svh - 690px) * .08), 46px); }
+  .ribbon { height: clamp(28px, calc(28px + (100svh - 690px) * .06), 38px); }
   .inst .screen { align-self: stretch; display: flex; align-items: center; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .inst {
-    grid-template-columns: minmax(126px, 17vw) min(30vw, 42svh) minmax(0, 1fr);
+    grid-template-columns: minmax(126px, 17vw) min(30vw, 138px) minmax(0, 1fr);
     grid-template-areas: "left screen knobs" "left screen btns" "left screen pbar" "ribbon ribbon ribbon" "kbd kbd kbd";
-    grid-template-rows: auto auto auto auto minmax(64px, 1fr);
-    min-height: 230px;
+    grid-template-rows: auto;
+    margin-top: 0; padding: 6px; gap: 4px 10px;
+    --rest: 211px;
   }
-  .knob:not(.enc) { grid-template-columns: 34px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; justify-items: start; column-gap: 4px; }
-  .knob:not(.enc) .dial { grid-area: dial; width: 32px; height: 32px; }
+  .top { padding: 0 10px; }
+  .top nav a { padding: 4px 8px; }
+  .brand img { width: 22px; height: 22px; }
+  .pbar button { min-height: 30px; padding: 2px 12px; font-size: 14px; }
+  .kbd { padding: 3px; }
+  .kbd .w, .kbd .b { top: 3px; }
+  .kbd .w { height: calc(100% - 6px); }
+  .knobs { gap: 2px; }
+  .knob:not(.enc) { grid-template-columns: 30px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; justify-items: start; column-gap: 4px; }
+  .knob:not(.enc) .dial { grid-area: dial; width: 30px; height: 30px; }
   .knob:not(.enc) .name { grid-area: name; align-self: end; } .knob:not(.enc) .val { grid-area: val; }
   .knob.enc { grid-template-columns: 32px minmax(0, 1fr); }
   .knob.enc .dial { width: 30px; height: 30px; }
@@ -270,7 +285,7 @@ h4.lab { margin: 16px 0 4px; }
   .inst .caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   /* (the screen says it; still read aloud) */
   .knob .name, .knob .val { font-size: 10px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .pbar .knee { max-width: 360px; }
-  .ribbon { height: 24px; }
+  .ribbon { height: 20px; }
 }
 
 .foot { max-width: 1140px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 14px; }
