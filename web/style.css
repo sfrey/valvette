@@ -85,7 +85,7 @@ button:disabled { opacity: .5; cursor: default; }
 .chips input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .kbd {
-  position: relative; height: 200px; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none;
+  position: relative; height: 184px; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none;
   background: linear-gradient(#5a3820, #3a2414); border: 1px solid var(--line); padding: 6px;
 }
 /* a long press on a control is a long press, not a text selection or a callout */
@@ -132,22 +132,29 @@ button:disabled { opacity: .5; cursor: default; }
 .inst {
   position: relative; display: grid; gap: 10px 22px; padding: 14px; margin-top: 6px;
   background: linear-gradient(#3a2416, #24160d); border: 1px solid var(--line); border-radius: 20px;
-  grid-template-columns: 290px auto minmax(0, 1fr);
-  grid-template-areas: "screen knobs encs" "screen btns btns" "screen cap cap" "pbar pbar pbar" "ribbon ribbon ribbon" "kbd kbd kbd";
-  grid-template-rows: auto auto 1fr auto auto auto;
+  /* as on the FM-1: four knobs two by two over the octave buttons, the screen, then knobs 1 to 4 over two rows of six buttons */
+  grid-template-columns: 184px 290px minmax(0, 1fr);
+  grid-template-areas: "left screen knobs" "left screen btns" "left screen cap" "pbar pbar pbar" "ribbon ribbon ribbon" "kbd kbd kbd";
+  grid-template-rows: auto 1fr auto auto auto auto;   /* (the buttons grow to the screen's height: no empty space) */
 }
 .ipanel, .playarea { display: contents; }
 .inst .screen { grid-area: screen; align-self: start; }
-.knobs { grid-area: knobs; } .encs { grid-area: encs; } .fmbtns { grid-area: btns; }
+.lpanel { grid-area: left; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; }
+.knobs { grid-area: knobs; } .fmbtns { grid-area: btns; }
 .inst .caption { grid-area: cap; align-self: end; text-align: left; }
 .pbar { grid-area: pbar; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .ribbon { grid-area: ribbon; } .kbd { grid-area: kbd; }
-.knee { display: flex; align-items: center; gap: 10px; font-weight: 700; flex: 1 1 220px; max-width: 420px; }
+.knee { display: flex; align-items: center; gap: 10px; font-weight: 700; flex: 1 1 220px; }
 #knee { flex: 1; accent-color: var(--amber); min-height: 36px; }
 .helps { margin: 6px 4px 0; }
 .helps p { margin: 4px 0; }
-.knobs, .encs { display: flex; flex-wrap: wrap; gap: 10px 8px; }
-.knob { display: grid; justify-items: center; gap: 3px; width: 92px; }
+.knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.encs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 2px; }
+.knob { display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.knob.enc { gap: 1px; }
+.knob.enc .dial { width: 44px; height: 44px; }
+.knob.enc .name, .knob.enc .val { font-size: 12px; line-height: 1.35; min-height: 1.35em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
+.knob.enc .pm button { min-height: 28px; }
 .knob .name { font-weight: 700; font-size: 13px; letter-spacing: .06em; min-height: 1.4em; white-space: nowrap; }
 .knob .val { font-size: 13px; color: var(--glow); min-height: 1.4em; white-space: nowrap; }
 .knob .dial {
@@ -159,9 +166,10 @@ button:disabled { opacity: .5; cursor: default; }
 .knob.enc .dial::after { background: var(--amber); }
 .knob .pm { display: flex; gap: 4px; }
 .knob .pm button { min-height: 32px; padding: 2px 12px; }
-.fmbtns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.fmbtns button { font-weight: 700; font-size: 14px; padding: 6px 2px; min-height: 40px; }
-.fmbtns button.held { background: var(--amber); color: #1f1405; }
+.fmbtns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.octs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fmbtns button, .octs button { font-weight: 700; font-size: 14px; padding: 6px 2px; min-height: 40px; }
+.fmbtns button.held, .octs button.held { background: var(--amber); color: #1f1405; }
 .ribbon {
   position: relative; height: 34px; border-radius: 8px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize;
   background: linear-gradient(#20140c, #3a2616); border: 1px solid var(--line); overflow: hidden;
@@ -191,7 +199,22 @@ h4.lab { margin: 16px 0 4px; }
 .sets .set div { display: flex; gap: 6px; }
 .sets .set button { padding: 4px 12px; }
 
-/* ---- a phone: the header shrinks, the beta note goes below the instrument, and the instrument fills the screen */
+/* a tablet or a narrow window: the same three columns, smaller */
+@media (max-width: 1000px) {
+  .inst { grid-template-columns: 156px clamp(250px, 33vw, 290px) minmax(0, 1fr); gap: 10px 14px; }
+  .encs { gap: 4px; }
+  .knob.enc .dial { width: 40px; height: 40px; }
+  .knob .name { letter-spacing: 0; }
+  .knob.enc .name, .knob.enc .val { font-size: 11px; letter-spacing: -.02em; }
+  .encs .pm button { min-height: 24px; padding: 0 10px; }
+  .fmbtns { gap: 4px; }
+  .fmbtns button { font-size: 12px; }
+  .knobs { gap: 4px; }
+  .knobs .pm button { padding: 2px 9px; }
+}
+
+/* ---- a phone: the header shrinks, the beta note goes below the instrument, and the instrument fits the screen.
+   The keys stay about as long as on a desktop (184px): what the screen has left, within 158 to 184px */
 @media (max-width: 760px), (max-height: 500px) {
   body { display: flex; flex-direction: column; }
   .top { order: 0; padding: 4px 10px; gap: 6px; flex-wrap: nowrap; }
@@ -204,55 +227,70 @@ h4.lab { margin: 16px 0 4px; }
   .beta { order: 2; margin: 0 10px 10px; }
   .doclinks { order: 3; }
   .foot { order: 4; }
-  .inst { margin-top: 0; padding: 8px; gap: 6px 10px; border-radius: 14px; height: calc(100svh - 44px); min-height: 480px; }
+  .inst { margin-top: 0; padding: 8px; gap: 6px 10px; border-radius: 14px; }
   .screen { padding: 5px; border-radius: 10px; }
   .inst .caption { font-size: 13px; line-height: 1.3; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
   .knob .pm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .knob { width: auto; gap: 1px; }
   .knob .name, .knob .val { font-size: 11px; min-height: 1.25em; line-height: 1.25; }
   .knob .dial { width: 36px; height: 36px; }
-  .knobs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-content: space-evenly; }
-  .encs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  .knob.enc { grid-template-columns: 34px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; justify-items: start; column-gap: 6px; }
-  .knob.enc .dial { grid-area: dial; width: 32px; height: 32px; }
-  .knob.enc .name { grid-area: name; align-self: end; } .knob.enc .val { grid-area: val; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .fmbtns { gap: 4px; }
-  .fmbtns button { font-size: 12px; min-height: 32px; padding: 2px 0; border-radius: 8px; }
+  .lpanel { gap: 4px; }
+  .encs { gap: 4px 0; flex: 1; align-content: space-evenly; }
+  .knob.enc .dial { width: 36px; height: 36px; }
+  .octs { gap: 4px; }
+  .fmbtns button, .octs button { font-size: 12px; min-height: 32px; padding: 2px 0; border-radius: 8px; }
   .pbar { gap: 6px; flex-wrap: nowrap; }
   .pbar button { min-height: 36px; padding: 4px 12px; }
   .knee { flex: 1 1 auto; gap: 6px; font-size: 14px; }
   #knee { min-height: 30px; min-width: 0; }
   .ribbon { height: 28px; }
-  .kbd { height: auto; min-height: 80px; padding: 4px; }
+  .kbd { height: clamp(158px, calc(100svh - var(--rest)), 184px); padding: 4px; }
   .kbd .w, .kbd .b { top: 4px; }
   .kbd .w { height: calc(100% - 8px); }
 }
 @media (max-width: 760px) and (orientation: portrait) {
   .inst {
-    grid-template-columns: min(40vw, 27svh) minmax(0, 1fr);
-    grid-template-areas: "screen knobs" "encs encs" "btns btns" "cap cap" "pbar pbar" "ribbon ribbon" "kbd kbd";
-    grid-template-rows: auto auto auto auto auto auto minmax(80px, 1fr);
+    /* (too narrow for the FM-1's right side: it folds under the left side and the screen) */
+    grid-template-columns: minmax(0, 1fr) min(48vw, 27svh);
+    grid-template-areas: "left screen" "knobs knobs" "btns btns" "cap cap" "pbar pbar" "ribbon ribbon" "kbd kbd";
+    grid-template-rows: auto;
+    --rest: 492px;                                 /* everything but the keys, at the smallest control sizes */
   }
+  /* a tall phone: the controls take the extra height, not the keys */
+  .knobs .dial { width: clamp(36px, calc(36px + (100svh - 690px) * .08), 50px); height: clamp(36px, calc(36px + (100svh - 690px) * .08), 50px); }
+  .fmbtns button, .octs button { min-height: clamp(32px, calc(32px + (100svh - 690px) * .08), 46px); }
+  .ribbon { height: clamp(28px, calc(28px + (100svh - 690px) * .06), 38px); }
   .inst .screen { align-self: stretch; display: flex; align-items: center; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .inst {
-    grid-template-columns: min(30vw, 38svh) minmax(0, 4fr) minmax(0, 3fr);
-    grid-template-areas: "screen knobs encs" "screen btns btns" "screen pbar pbar" "ribbon ribbon ribbon" "kbd kbd kbd";
-    grid-template-rows: auto auto auto auto minmax(64px, 1fr);
-    min-height: 230px;
+    grid-template-columns: clamp(142px, 21vw, 180px) min(30vw, 134px) minmax(0, 1fr);
+    grid-template-areas: "left screen knobs" "left screen btns" "left screen pbar" "ribbon ribbon ribbon" "kbd kbd kbd";
+    grid-template-rows: auto;
+    margin-top: 0; padding: 6px; gap: 4px 10px;
+    --rest: 211px;
   }
-  .knobs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .knob:not(.enc) { grid-template-columns: 34px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; justify-items: start; column-gap: 4px; }
-  .knob:not(.enc) .dial { grid-area: dial; width: 32px; height: 32px; }
+  .top { padding: 0 10px; }
+  .top nav a { padding: 4px 8px; }
+  .brand img { width: 22px; height: 22px; }
+  .pbar button { min-height: 30px; padding: 2px 12px; font-size: 14px; }
+  .kbd { padding: 3px; }
+  .kbd .w, .kbd .b { top: 3px; }
+  .kbd .w { height: calc(100% - 6px); }
+  .knobs { gap: 2px; }
+  .knob:not(.enc) { grid-template-columns: 28px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; justify-items: start; column-gap: 3px; }
+  .knob:not(.enc) .dial { grid-area: dial; width: 28px; height: 28px; }
   .knob:not(.enc) .name { grid-area: name; align-self: end; } .knob:not(.enc) .val { grid-area: val; }
-  .fmbtns { grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
-  .fmbtns button { font-size: 11px; }
+  .encs { gap: 2px 0; }
+  .knob.enc { gap: 0; }
+  .knob.enc .dial { width: 28px; height: 28px; }
+  .fmbtns button, .octs button { font-size: 11px; min-height: 28px; }
   .inst .caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   /* (the screen says it; still read aloud) */
-  .knob .name, .knob .val { font-size: 10px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .knob .name, .knob .val, .knob.enc .name, .knob.enc .val { font-size: 10px; min-height: 12px; line-height: 12px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .pbar .knee { max-width: 360px; }
-  .ribbon { height: 24px; }
+  .ribbon { height: 20px; }
 }
+@media (max-width: 1000px) { .knob.enc.long .val { font-size: 9.5px; letter-spacing: -.03em; } }   /* FRENCH HORN, HARPSICHORD, STEEL GUITAR */
 
 .foot { max-width: 1140px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 14px; }
 @media (forced-colors: active) { .kbd .w.on, .kbd .b.on, .tab[aria-pressed="true"], button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
