@@ -132,8 +132,8 @@ button:disabled { opacity: .5; cursor: default; }
 .inst {
   position: relative; display: grid; gap: 10px 22px; padding: 14px; margin-top: 6px;
   background: linear-gradient(#3a2416, #24160d); border: 1px solid var(--line); border-radius: 20px;
-  /* as on the FM-1: three knobs and the octave buttons, the screen, then knobs 1 to 4 over two rows of six buttons */
-  grid-template-columns: 170px 290px minmax(0, 1fr);
+  /* as on the FM-1: four knobs two by two over the octave buttons, the screen, then knobs 1 to 4 over two rows of six buttons */
+  grid-template-columns: 184px 290px minmax(0, 1fr);
   grid-template-areas: "left screen knobs" "left screen btns" "left screen cap" "pbar pbar pbar" "ribbon ribbon ribbon" "kbd kbd kbd";
   grid-template-rows: auto 1fr auto auto auto auto;   /* (the buttons grow to the screen's height: no empty space) */
 }
@@ -149,10 +149,12 @@ button:disabled { opacity: .5; cursor: default; }
 .helps { margin: 6px 4px 0; }
 .helps p { margin: 4px 0; }
 .knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.encs { display: grid; gap: 8px; }
+.encs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 2px; }
 .knob { display: grid; justify-items: center; gap: 3px; min-width: 0; }
-.knob.enc { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "dial name" "dial val" "dial pm"; justify-items: start; align-items: center; gap: 0 10px; }
-.knob.enc .dial { grid-area: dial; } .knob.enc .name { grid-area: name; } .knob.enc .val { grid-area: val; } .knob.enc .pm { grid-area: pm; }
+.knob.enc { gap: 1px; }
+.knob.enc .dial { width: 44px; height: 44px; }
+.knob.enc .name, .knob.enc .val { font-size: 12px; line-height: 1.35; min-height: 1.35em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
+.knob.enc .pm button { min-height: 28px; }
 .knob .name { font-weight: 700; font-size: 13px; letter-spacing: .06em; min-height: 1.4em; white-space: nowrap; }
 .knob .val { font-size: 13px; color: var(--glow); min-height: 1.4em; white-space: nowrap; }
 .knob .dial {
@@ -201,9 +203,10 @@ h4.lab { margin: 16px 0 4px; }
 @media (max-width: 1000px) {
   .inst { grid-template-columns: 156px clamp(250px, 33vw, 290px) minmax(0, 1fr); gap: 10px 14px; }
   .encs { gap: 4px; }
-  .knob.enc { grid-template-columns: 52px minmax(0, 1fr); column-gap: 8px; }
-  .knob.enc .val { font-size: 12px; }
-  .encs .pm button { min-height: 28px; }
+  .knob.enc .dial { width: 40px; height: 40px; }
+  .knob .name { letter-spacing: 0; }
+  .knob.enc .name, .knob.enc .val { font-size: 11px; letter-spacing: -.02em; }
+  .encs .pm button { min-height: 24px; padding: 0 10px; }
   .fmbtns { gap: 4px; }
   .fmbtns button { font-size: 12px; }
   .knobs { gap: 4px; }
@@ -232,9 +235,8 @@ h4.lab { margin: 16px 0 4px; }
   .knob .name, .knob .val { font-size: 11px; min-height: 1.25em; line-height: 1.25; }
   .knob .dial { width: 36px; height: 36px; }
   .lpanel { gap: 4px; }
-  .encs { gap: 4px; flex: 1; align-content: space-evenly; }
-  .knob.enc { grid-template-columns: 38px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; column-gap: 6px; }
-  .knob.enc .name { align-self: end; } .knob.enc .val { align-self: start; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .encs { gap: 4px 0; flex: 1; align-content: space-evenly; }
+  .knob.enc .dial { width: 36px; height: 36px; }
   .octs { gap: 4px; }
   .fmbtns button, .octs button { font-size: 12px; min-height: 32px; padding: 2px 0; border-radius: 8px; }
   .pbar { gap: 6px; flex-wrap: nowrap; }
@@ -262,7 +264,7 @@ h4.lab { margin: 16px 0 4px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .inst {
-    grid-template-columns: minmax(126px, 17vw) min(30vw, 138px) minmax(0, 1fr);
+    grid-template-columns: clamp(142px, 21vw, 180px) min(30vw, 134px) minmax(0, 1fr);
     grid-template-areas: "left screen knobs" "left screen btns" "left screen pbar" "ribbon ribbon ribbon" "kbd kbd kbd";
     grid-template-rows: auto;
     margin-top: 0; padding: 6px; gap: 4px 10px;
@@ -276,17 +278,19 @@ h4.lab { margin: 16px 0 4px; }
   .kbd .w, .kbd .b { top: 3px; }
   .kbd .w { height: calc(100% - 6px); }
   .knobs { gap: 2px; }
-  .knob:not(.enc) { grid-template-columns: 30px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; justify-items: start; column-gap: 4px; }
-  .knob:not(.enc) .dial { grid-area: dial; width: 30px; height: 30px; }
+  .knob:not(.enc) { grid-template-columns: 28px minmax(0, 1fr); grid-template-areas: "dial name" "dial val"; justify-items: start; column-gap: 3px; }
+  .knob:not(.enc) .dial { grid-area: dial; width: 28px; height: 28px; }
   .knob:not(.enc) .name { grid-area: name; align-self: end; } .knob:not(.enc) .val { grid-area: val; }
-  .knob.enc { grid-template-columns: 32px minmax(0, 1fr); }
-  .knob.enc .dial { width: 30px; height: 30px; }
+  .encs { gap: 2px 0; }
+  .knob.enc { gap: 0; }
+  .knob.enc .dial { width: 28px; height: 28px; }
   .fmbtns button, .octs button { font-size: 11px; min-height: 28px; }
   .inst .caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   /* (the screen says it; still read aloud) */
-  .knob .name, .knob .val { font-size: 10px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .knob .name, .knob .val, .knob.enc .name, .knob.enc .val { font-size: 10px; min-height: 12px; line-height: 12px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .pbar .knee { max-width: 360px; }
   .ribbon { height: 20px; }
 }
+@media (max-width: 1000px) { .knob.enc.long .val { font-size: 9.5px; letter-spacing: -.03em; } }   /* FRENCH HORN, HARPSICHORD, STEEL GUITAR */
 
 .foot { max-width: 1140px; margin: 0 auto 40px; padding: 0 20px; color: var(--muted); font-size: 14px; }
 @media (forced-colors: active) { .kbd .w.on, .kbd .b.on, .tab[aria-pressed="true"], button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }

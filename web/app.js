@@ -74,6 +74,11 @@ class ValvetteOut extends AudioWorkletProcessor {
 }
 registerProcessor('valvette-out', ValvetteOut);`;
   let ctx = null, node = null, spNode = null, spQueue = [], sent = 0, used = 0;
+  let master = 100, masterGain = null;           // the MASTER knob, after everything (0..100, squared: an even turn)
+  function outGain() {
+    if (!masterGain) { masterGain = ctx.createGain(); masterGain.gain.value = (master / 100) ** 2; masterGain.connect(ctx.destination); }
+    return masterGain;
+  }
   const vol = 0.85;
   let idleT0 = performance.now(), idleSent = 0, rec = null;
 
@@ -86,7 +91,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
       await ctx.audioWorklet.addModule(url);
       node = new AudioWorkletNode(ctx, 'valvette-out', { numberOfInputs: 0, outputChannelCount: [2] });
       node.port.onmessage = (e) => { used = e.data; };
-      node.connect(ctx.destination);
+      node.connect(outGain());
     } catch (e) {                                  // no AudioWorklet: a ScriptProcessor pulls the same queue
       spNode = ctx.createScriptProcessor(4096, 0, 2);
       const step = SR / ctx.sampleRate; let c = null, pos = 0;
@@ -97,7 +102,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
           const j = Math.floor(pos); L[i] = c[2 * j]; R[i] = c[2 * j + 1]; pos += step;
         }
       };
-      spNode.connect(ctx.destination);
+      spNode.connect(outGain());
     }
     sent = used = 0;
     if (ctx.state !== 'running') await ctx.resume();
@@ -452,11 +457,16 @@ registerProcessor('valvette-out', ValvetteOut);`;
   kbd.addEventListener('blur', () => { for (const q of kbdKeys.values()) noteOff(q); kbdKeys.clear(); if (!fingers.size) letGo(); keyLit(); });
 
   /* ------------------------------------------------------------------ the FM-1's own controls */
+  /* the MASTER knob: the studio's loudness only (recordings are taken before it) */
+  function setMaster(v) {
+    master = Math.max(0, Math.min(100, v));
+    if (masterGain) masterGain.gain.setTargetAtTime((master / 100) ** 2, ctx.currentTime, 0.01);
+  }
   /* laid out as on the FM-1: the octave pair left of the screen, the other twelve in two rows of six at the right */
   const FM_OCT = [['OCT−', 0], ['OCT+', 1]];
   const FM_BTN = [['FX', 2], ['SEL', 3], ['ENV', 4], ['LFO', 5], ['EDIT', 6], ['GLO', 7],
     ['HOME', 8], ['SAVE', 9], ['ARP', 10], ['SEQ', 11], ['PLAY', 12], ['REC', 13]];
-  const ENC = { SELECT: 0, ALGORITHM: 1, KNOB1: 2, PRESETS: 6 };
+  const ENC = { SELECT: 0, ALGORITHM: 1, KNOB1: 2, PRESETS: 6, MASTER: 'master' };
   const knobEls = [];
   function knobWidget(parent, enc, name, isEnc) {
     const d = document.createElement('div');
@@ -465,7 +475,7 @@ registerProcessor('valvette-out', ValvetteOut);`;
       `<div class="pm"><button type="button" aria-label="turn left">−</button><button type="button" aria-label="turn right">+</button></div>`;
     parent.appendChild(d);
     const dial = d.querySelector('.dial'), [minus, plus] = d.querySelectorAll('button');
-    const turn = (n) => { ensureAudio(); ex.wasm_turn_enc(enc, n); };
+    const turn = (n) => { ensureAudio(); if (enc === ENC.MASTER) setMaster(master + 4 * n); else ex.wasm_turn_enc(enc, n); };
     minus.addEventListener('click', () => turn(-1)); plus.addEventListener('click', () => turn(1));
     dial.addEventListener('keydown', (e) => {
       const n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
@@ -480,6 +490,8 @@ registerProcessor('valvette-out', ValvetteOut);`;
   }
   function buildFm() {
     for (let k = 0; k < 4; k++) knobWidget($('knobs'), ENC.KNOB1 + k, null, false);
+    /* left of the screen, two by two: MASTER, SELECT / PRESETS, ALGORITHM */
+    knobWidget($('encs'), ENC.MASTER, 'MASTER', true);
     knobWidget($('encs'), ENC.SELECT, 'MODEL', true);
     knobWidget($('encs'), ENC.PRESETS, 'PRESET', true);
     knobWidget($('encs'), ENC.ALGORITHM, 'WOBBLE', true);
@@ -510,7 +522,8 @@ registerProcessor('valvette-out', ValvetteOut);`;
         val = knobText(pg, i);
         const max = ex.wasm_knob_max(pg, i) || 1;
         ang = -135 + 270 * Math.min(1, knob(pg, i) / max);
-      } else if (k.enc === ENC.SELECT && pg === PG.CODE) { name = 'PLACE'; val = ''; }
+      } else if (k.enc === ENC.MASTER) { val = String(master); ang = -135 + 2.7 * master; }
+      else if (k.enc === ENC.SELECT && pg === PG.CODE) { name = 'PLACE'; val = ''; }
       else if (k.enc === ENC.ALGORITHM && pg === PG.CODE) { name = 'CHARACTER'; val = ''; }
       else if (k.enc === ENC.SELECT && pg === PG.BOOK) { name = 'SLOT'; val = knobText(pg, 0); ang = -135 + 270 * knob(pg, 0) / 7; }
       else if (k.enc === ENC.SELECT) { val = text(4, get(10)); ang = -135 + 54 * get(10); }
@@ -520,12 +533,14 @@ registerProcessor('valvette-out', ValvetteOut);`;
         k.d.dataset.v = name + val;
         k.d.querySelector('.name').textContent = name;
         k.d.querySelector('.val').textContent = val;
+        k.d.classList.toggle('long', val.length > 10);
         k.dial.setAttribute('aria-label', name);
         k.dial.setAttribute('aria-valuetext', val || 'not used on this page');
         k.d.querySelectorAll('.pm button').forEach((b, j) => b.setAttribute('aria-label', `${name}: turn ${j ? 'right' : 'left'}`));
       }
       k.dial.style.setProperty('--a', `${ang}deg`);
       const range = !k.isEnc ? [0, ex.wasm_knob_max(pg, k.enc - ENC.KNOB1), knob(pg, k.enc - ENC.KNOB1)]
+        : k.enc === ENC.MASTER ? [0, 100, master]
         : k.enc === ENC.SELECT ? (pg === PG.BOOK ? [0, 7, knob(pg, 0)] : [0, 5, get(10)])
         : k.enc === ENC.PRESETS ? [0, 23, get(11)] : [-128, 128, get(43) - 128];
       if (k.dial.getAttribute('aria-valuenow') !== String(range[2])) {
